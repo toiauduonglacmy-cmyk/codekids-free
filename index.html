@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- APP_VERSION: 5.0.0 -->
+<!-- APP_VERSION: 6.0.0 -->
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
@@ -17,6 +17,19 @@
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px;overflow-x:hidden}
 button{font-family:inherit;cursor:pointer}
+/* ---------- BOOT OVERLAY (V6: never a blank screen) ---------- */
+#bootOverlay{position:fixed;inset:0;z-index:999;background:#26261f;color:#f2f2e9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;transition:opacity .45s}
+#bootOverlay.hide{opacity:0;pointer-events:none}
+#bootOverlay .blogo{font-size:64px;line-height:1}
+#bootOverlay .btitle{font-family:'Press Start 2P',monospace;font-size:20px;color:#fff}
+#bootOverlay .btitle span{color:var(--lime)}
+#bootOverlay .bbar{width:min(320px,70vw);height:12px;border:2px solid var(--lime2);border-radius:7px;overflow:hidden;background:#1c1c16}
+#bootOverlay .bbar i{display:block;height:100%;width:40%;background:var(--lime);border-radius:5px;animation:ckfslide 1.1s ease-in-out infinite alternate}
+@keyframes ckfslide{from{margin-left:0}to{margin-left:60%}}
+#bootOverlay .bmsg{font-size:15px;color:#d8d8c6;max-width:520px;line-height:1.6}
+#bootOverlay .bhelp{display:none;font-size:14px;color:#d8d8c6;max-width:560px;line-height:1.65;background:#333329;border:1px solid var(--line);border-radius:10px;padding:14px 18px;text-align:left}
+#bootOverlay .bhelp b{color:var(--lime)}
+#bootOverlay .bbtn{display:none;background:var(--lime);color:#1a2e05;border:none;font-weight:800;font-size:15px;border-radius:8px;padding:11px 22px}
 .pix{font-family:'Press Start 2P',monospace;letter-spacing:.5px}
 /* ---------- TOP BAR ---------- */
 #topbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:14px;background:#33322a;border-bottom:2px solid #1c1c16;padding:8px 14px;min-height:56px}
@@ -36,8 +49,9 @@ button{font-family:inherit;cursor:pointer}
 /* FEEDBACK vertical tab */
 #feedbackTab{position:fixed;right:0;top:45%;z-index:55;background:var(--lime2);color:#12240a;font-weight:800;font-size:12px;letter-spacing:2px;padding:12px 5px;border-radius:6px 0 0 6px;writing-mode:vertical-rl;border:none;box-shadow:-2px 2px 8px rgba(0,0,0,.4)}
 /* ---------- LAYOUT ---------- */
-#main{display:flex;gap:0;align-items:stretch;min-height:calc(100vh - 56px)}
-#leftCol{width:41%;min-width:380px;background:var(--bg2);border-right:2px solid #1c1c16;display:flex;flex-direction:column}
+#main{display:flex;gap:0;align-items:stretch;height:calc(100vh - 56px)}
+#leftCol{width:41%;min-width:380px;background:var(--bg2);border-right:2px solid #1c1c16;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden}
+#rightCol{overflow:hidden}
 #rightCol{flex:1;display:flex;flex-direction:column;background:#3c3c31}
 /* left: course head */
 #courseHead{padding:14px 18px 10px;text-align:center;border-bottom:1px solid var(--line)}
@@ -177,7 +191,7 @@ pre.ex{background:#14161f;color:#d9f99d;padding:12px;border-radius:7px;font-fami
 #turtleCanvas{background:#fdfdf5;border-radius:8px;border:3px solid #20240f;max-width:100%}
 .chip{display:inline-block;background:#3a3a2f;border:1px solid #55553f;color:#eee;border-radius:14px;padding:6px 12px;margin:0 6px 8px 0;cursor:pointer;font-size:13px}
 .chip:hover{border-color:var(--lime2);color:var(--lime)}
-@media(max-width:900px){#main{flex-direction:column}#leftCol{width:100%;min-width:0}#rightCol{min-height:480px}.cell{width:42px;height:42px;font-size:23px}.topnav{display:none}}
+@media(max-width:900px){#main{flex-direction:column;height:auto}#leftCol{width:100%;min-width:0;overflow-y:visible}#rightCol{min-height:480px}.cell{width:42px;height:42px;font-size:23px}.topnav{display:none}}
 
 #goldChallenge{margin-top:10px;background:#2b2f1e;border:1.5px solid #a3a32e;border-left:5px solid var(--orange);border-radius:7px;padding:8px 11px;font-size:13.5px;line-height:1.5;color:#f3e9c8}
 #goldChallenge b{color:var(--orange)}
@@ -204,6 +218,45 @@ pre.ex{background:#14161f;color:#d9f99d;padding:12px;border-radius:7px;font-fami
 </style>
 </head>
 <body>
+<!-- BOOT OVERLAY: visible instantly, hidden by the watchdog once the game UI is alive.
+     If anything fails, it turns into instructions instead of a blank page. -->
+<div id="bootOverlay">
+  <div class="blogo">🐱</div>
+  <div class="btitle">CODEKIDS <span>FREE</span></div>
+  <div class="bbar"><i></i></div>
+  <div class="bmsg" id="bootMsg">Đang mở trò chơi…</div>
+  <div class="bhelp" id="bootHelp">
+    Trò chơi mở hơi lâu. Đừng lo, hãy thử theo thứ tự:<br>
+    1) Chờ thêm vài giây nếu máy đang tải Python thật.<br>
+    2) Mở app bằng file <b>CodeKids Free.exe</b> trong thư mục đã <b>giải nén hết</b> (đừng mở thẳng trong file zip).<br>
+    3) Nếu vẫn chưa được, bấm nút dưới đây để vào trò chơi ở chế độ gọn nhẹ — vẫn học và chơi được bình thường.
+  </div>
+  <button class="bbtn" id="bootBtn">▶ VÀO TRÒ CHƠI</button>
+</div>
+<script>
+(function(){
+  var ov=document.getElementById('bootOverlay'), msg=document.getElementById('bootMsg'),
+      help=document.getElementById('bootHelp'), btn=document.getElementById('bootBtn'), t0=Date.now();
+  function hide(){ if(ov){ ov.classList.add('hide'); setTimeout(function(){ if(ov&&ov.parentNode) ov.parentNode.removeChild(ov); },600); } }
+  btn.addEventListener('click',hide);
+  window.__ckfHideBoot=hide;
+  window.addEventListener('error',function(e){
+    if(window.__ckfReady) return;
+    if(msg) msg.textContent='Có một phần chưa tải được — đang thử cách mở dự phòng…';
+  },true);
+  var iv=setInterval(function(){
+    var m=document.getElementById('mission');
+    var ready = m && m.textContent && m.textContent.trim().length>0;
+    if(ready){ window.__ckfReady=true; clearInterval(iv); hide(); return; }
+    if(Date.now()-t0>12000){
+      clearInterval(iv);
+      if(msg) msg.textContent='Trò chơi mở hơi lâu…';
+      if(help) help.style.display='block';
+      if(btn) btn.style.display='inline-block';
+    }
+  },300);
+})();
+</script>
 <!-- ================= TOP BAR ================= -->
 <div id="topbar">
   <button id="btnBurger" title="Menu">☰</button>
@@ -291,7 +344,6 @@ pre.ex{background:#14161f;color:#d9f99d;padding:12px;border-radius:7px;font-fami
       <span class="cnt">🪙 <span id="coins">0</span></span>
       <span class="cnt">⭐ <span id="progTxt">0/50</span></span>
       <span id="engineBadge" title="">Python rút gọn</span>
-      <span id="verLabel" style="color:var(--muted);font-size:12px;white-space:nowrap">Phiên bản 5.0.0</span>
       <span id="statusMsg">Viết code rồi bấm CHẠY MÃ.</span>
     </div>
   </div>
@@ -454,7 +506,6 @@ pre.ex{background:#14161f;color:#d9f99d;padding:12px;border-radius:7px;font-fami
 <script id="core">
 
 "use strict";
-var APP_VERSION = "5.0.0"; /* mốc phiên bản — trình cập nhật (update.ps1) đọc dòng APP_VERSION ở đầu file */
 /* ================================================================
    CodeKids Free — Python-subset interpreter (viết riêng, không eval)
    ================================================================ */
@@ -468,6 +519,24 @@ function pyStr(v){
   return String(v);
 }
 function truthy(v){ if(v===false||v===null||v===undefined||v===0||v==="") return false; if(Array.isArray(v)&&v.length===0) return false; return true; }
+/* Định dạng chuỗi kiểu %d / %s / %f của Python (bản gốc dùng khắp nơi) */
+function pyFormat(fmt,val){
+  var vals=Array.isArray(val)?val:[val], vi=0, out="", i=0;
+  while(i<fmt.length){
+    var c=fmt[i];
+    if(c!=="%"){ out+=c; i++; continue; }
+    if(fmt[i+1]==="%"){ out+="%"; i+=2; continue; }
+    var m=/^%(\.\d+)?([dsf])/.exec(fmt.slice(i));
+    if(!m) throw new PyErr("Chưa hiểu ký hiệu % trong chuỗi — em dùng %d cho số nguyên, %s cho chữ nhé!");
+    if(vi>=vals.length) throw new PyErr("Thiếu giá trị để điền vào chuỗi % — kiểm tra phần sau dấu % nhé!");
+    var v=vals[vi++];
+    if(m[2]==="d") out+=String(Math.trunc(Number(v)));
+    else if(m[2]==="f") out+=Number(v).toFixed(m[1]?parseInt(m[1].slice(1),10):6);
+    else out+=pyStr(v);
+    i+=m[0].length;
+  }
+  return out;
+}
 /* ---------- Expression tokenizer ---------- */
 function tokenize(s){
   var toks=[],i=0,n=s.length;
@@ -495,7 +564,7 @@ ExprParser.prototype.parse=function(){var e=this.parseOr(); if(this.peek().t!=="
 ExprParser.prototype.parseOr=function(){var l=this.parseAnd(); while(this.peek().v==="or"){this.next(); l={k:"or",l:l,r:this.parseAnd()}} return l;};
 ExprParser.prototype.parseAnd=function(){var l=this.parseNot(); while(this.peek().v==="and"){this.next(); l={k:"and",l:l,r:this.parseNot()}} return l;};
 ExprParser.prototype.parseNot=function(){if(this.peek().v==="not"){this.next(); return {k:"not",e:this.parseNot()}} return this.parseCmp();};
-ExprParser.prototype.parseCmp=function(){var l=this.parseAdd(); while(["==","!=","<",">","<=",">="].indexOf(this.peek().v)>=0){var op=this.next().v; l={k:"cmp",op:op,l:l,r:this.parseAdd()}} return l;};
+ExprParser.prototype.parseCmp=function(){var l=this.parseAdd(); while(true){var pv=this.peek().v; if(["==","!=","<",">","<=",">="].indexOf(pv)>=0){var op=this.next().v; l={k:"cmp",op:op,l:l,r:this.parseAdd()}} else if(pv==="in"){this.next(); l={k:"cmp",op:"in",l:l,r:this.parseAdd()}} else if(pv==="not"&&this.toks[this.p+1]&&this.toks[this.p+1].v==="in"){this.next(); this.next(); l={k:"cmp",op:"not in",l:l,r:this.parseAdd()}} else break;} return l;};
 ExprParser.prototype.parseAdd=function(){var l=this.parseMul(); while(this.peek().v==="+"||this.peek().v==="-"){var op=this.next().v; l={k:"bin",op:op,l:l,r:this.parseMul()}} return l;};
 ExprParser.prototype.parseMul=function(){var l=this.parseUnary(); while(["*","/","//","%","**"].indexOf(this.peek().v)>=0){var op=this.next().v; l={k:"bin",op:op,l:l,r:this.parseUnary()}} return l;};
 ExprParser.prototype.parseUnary=function(){if(this.peek().v==="-"){this.next(); return {k:"neg",e:this.parseUnary()}} return this.parsePost();};
@@ -523,7 +592,7 @@ ExprParser.prototype.parseAtom=function(){
     if(t.v==="None") return {k:"none"};
     return {k:"name",v:t.v};
   }
-  if(t.v==="("){ var e=this.parseOr(); this.expect(")"); return e; }
+  if(t.v==="("){ var fe=this.parseOr(); if(this.peek().v===","){ var tItems=[fe]; while(this.peek().v===","){ this.next(); if(this.peek().v===")") break; tItems.push(this.parseOr()); } this.expect(")"); return {k:"tuple",items:tItems}; } this.expect(")"); return fe; }
   if(t.v==="["){ var items=[]; if(this.peek().v!=="]"){ items.push(this.parseOr()); while(this.peek().v===","){this.next(); if(this.peek().v==="]")break; items.push(this.parseOr())} } this.expect("]"); return {k:"list",items:items}; }
   if(t.v==="{"){ var pairs=[]; if(this.peek().v!=="}"){ while(true){ var kk=this.parseOr(); this.expect(":"); var vv=this.parseOr(); pairs.push([kk,vv]); if(this.peek().v===","){this.next(); continue} break; } } this.expect("}"); return {k:"dict",pairs:pairs}; }
   throw new PyErr("Chưa hiểu đoạn code này, kiểm tra lại nhé!");
@@ -577,6 +646,14 @@ function parseBlock(lines,i,indent){
           st.exceptBody=sub3[0];
         }
       }
+      if(st.type==="for"||st.type==="while"){
+        st.elseBody=null;
+        if(i<lines.length&&lines[i].indent===L.indent&&lines[i].text==="else:"){
+          i++;
+          var subE=parseBlock(lines,i,(i<lines.length?lines[i].indent:L.indent+4)); i=subE[1];
+          st.elseBody=subE[0];
+        }
+      }
     stmts.push(st);
   }
   return [stmts,i];
@@ -590,7 +667,8 @@ function parseStmt(L){
   if(t==="break") return {type:"break",line:L.line};
   if(t==="continue") return {type:"continue",line:L.line};
   if(m=t.match(/^def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*:$/)){ var params=m[2].trim()?m[2].split(",").map(function(x){return x.trim()}):[]; return {type:"def",name:m[1],params:params,line:L.line,compound:true}; }
-  if(m=t.match(/^for\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\s+(.+):$/)) return {type:"for",var:m[1],iter:parseExprStr(m[2]),line:L.line,compound:true};
+  if(m=t.match(/^for\s+([A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*)*)\s+in\s+(.+):$/)) return {type:"for",var:m[1].split(",")[0].trim(),vars:m[1].split(",").map(function(x){return x.trim()}),iter:parseExprStr(m[2]),line:L.line,compound:true};
+  if(m=t.match(/^del\s+(.+)$/)) return {type:"del",expr:parseExprStr(m[1]),line:L.line};
   if(m=t.match(/^while\s+(.+):$/)) return {type:"while",cond:parseExprStr(m[1]),line:L.line,compound:true};
   if(m=t.match(/^if\s+(.+):$/)) return {type:"if",cond:parseExprStr(m[1]),line:L.line,compound:true};
   if(m=t.match(/^return(\s+(.+))?$/)) return {type:"return",expr:m[2]?parseExprStr(m[2]):null,line:L.line};
@@ -628,6 +706,7 @@ function makeGlobal(rt){
   g.set("round",{__builtin:"round"});
   if(rt.player) g.set("player",rt.player);
   if(rt.turtle) g.set("turtle",rt.turtle);
+  if(rt.consts){ for(var ck in rt.consts) g.set(ck,rt.consts[ck]); }
   return g;
 }
 async function evalExpr(e,env,rt){
@@ -637,6 +716,7 @@ async function evalExpr(e,env,rt){
     case "none": return null;
     case "name": return env.get(e.v);
     case "list": { var out=[]; for(var i=0;i<e.items.length;i++) out.push(await evalExpr(e.items[i],env,rt)); return out; }
+    case "tuple": { var tout=[]; for(var ti=0;ti<e.items.length;ti++) tout.push(await evalExpr(e.items[ti],env,rt)); tout.__tuple=true; return tout; }
     case "dict": { var o={}; for(var j=0;j<e.pairs.length;j++){ var kk=await evalExpr(e.pairs[j][0],env,rt); o[String(kk)]=await evalExpr(e.pairs[j][1],env,rt);} return o; }
     case "neg": return -(await evalExpr(e.e,env,rt));
     case "not": return !truthy(await evalExpr(e.e,env,rt));
@@ -649,13 +729,14 @@ async function evalExpr(e,env,rt){
       if(e.op==="*"){ if(typeof l==="string"&&typeof r==="number"){ if(l.length*Math.max(0,Math.floor(r))>1000000) throw new PyErr("Chuỗi lặp lại quá dài — máy sẽ bị treo mất! Em giảm số lần lặp nhé."); return l.repeat(Math.max(0,r)); } if(typeof r==="string"&&typeof l==="number"){ if(r.length*Math.max(0,Math.floor(l))>1000000) throw new PyErr("Chuỗi lặp lại quá dài — máy sẽ bị treo mất! Em giảm số lần lặp nhé."); return r.repeat(Math.max(0,l)); } return l*r; }
       if(e.op==="/"){ if(r===0) throw new PyErr("Không chia cho số 0 được đâu!"); return l/r; }
       if(e.op==="//"){ if(r===0) throw new PyErr("Không chia cho số 0 được đâu!"); return Math.floor(l/r); }
-      if(e.op==="%"){ if(r===0) throw new PyErr("Không chia cho số 0 được đâu!"); return ((l%r)+r)%r; }
+      if(e.op==="%"){ if(typeof l==="string") return pyFormat(l,r); if(r===0) throw new PyErr("Không chia cho số 0 được đâu!"); return ((l%r)+r)%r; }
       if(e.op==="**") return Math.pow(l,r);
       break;
     }
     case "cmp": {
       var x=await evalExpr(e.l,env,rt), y=await evalExpr(e.r,env,rt);
-      if(e.op==="==") return x===y; if(e.op==="!=") return x!==y;
+      if(e.op==="in"||e.op==="not in"){ var fnd; if(Array.isArray(y)) fnd=y.indexOf(x)>=0; else if(typeof y==="string") fnd=y.indexOf(String(x))>=0; else if(y&&typeof y==="object") fnd=(String(x) in y); else fnd=false; return e.op==="in"?fnd:!fnd; }
+      if(e.op==="==") return deepEq(x,y); if(e.op==="!=") return !deepEq(x,y);
       if(e.op==="<") return x<y; if(e.op===">") return x>y;
       if(e.op==="<=") return x<=y; if(e.op===">=") return x>=y;
       break;
@@ -683,6 +764,7 @@ async function evalExpr(e,env,rt){
       var o2=await evalExpr(e.o,env,rt);
       if(o2&&o2.__host) return {__method:{host:o2, name:e.name}};
       if(Array.isArray(o2)&&(e.name==="append")) return {__method:{host:o2, name:"append"}};
+      if(o2&&typeof o2==="object"&&!Array.isArray(o2)&&!(o2 instanceof Env)&&["items","keys","values"].indexOf(e.name)>=0) return {__method:{host:o2, name:e.name}};
       if(typeof o2==="string"&&["upper","lower","strip","title","split","splitlines","join","replace","count"].indexOf(e.name)>=0) return {__method:{host:o2, name:e.name}};
       if(o2&&typeof o2==="object"&&!(o2 instanceof Env)) return o2[e.name];
       throw new PyErr("Không tìm thấy '"+e.name+"'.");
@@ -725,6 +807,9 @@ async function callValue(callee,args,rt,node){
     if(h&&h.__host==="player") return await rt.playerApi(mn,args);
     if(h&&h.__host==="turtle") return await rt.turtleApi(mn,args);
     if(Array.isArray(h)&&mn==="append"){ h.push(args[0]); return null; }
+    if(h&&typeof h==="object"&&!Array.isArray(h)&&mn==="items") return Object.keys(h).map(function(k){ var pr=[k,h[k]]; pr.__tuple=true; return pr; });
+    if(h&&typeof h==="object"&&!Array.isArray(h)&&mn==="keys") return Object.keys(h);
+    if(h&&typeof h==="object"&&!Array.isArray(h)&&mn==="values") return Object.keys(h).map(function(k){ return h[k]; });
     if(typeof h==="string"&&mn==="upper") return h.toUpperCase();
     if(typeof h==="string"&&mn==="lower") return h.toLowerCase();
     if(typeof h==="string"&&mn==="strip") return h.trim();
@@ -773,22 +858,38 @@ async function execStmt(st,env,rt){
     case "indexassign": { var obj=env.get(st.name); var ix=await evalExpr(st.index,env,rt); var v=await evalExpr(st.expr,env,rt); if(Array.isArray(obj)){ obj[ix<0?obj.length+ix:ix]=v; } else if(obj&&typeof obj==="object"){ obj[String(ix)]=v; } return; }
     case "return": throw new RetEx(st.expr? await evalExpr(st.expr,env,rt):null);
     case "def": env.set(st.name,{__func:true,params:st.params,body:st.body,env:env}); return;
+    case "del": {
+      var de=st.expr;
+      if(de.k!=="index") throw new PyErr("del chỉ xóa được một phần tử, ví dụ: del bag[\"Tao\"]");
+      var dObj=await evalExpr(de.o,env,rt), dIx=await evalExpr(de.i,env,rt);
+      if(Array.isArray(dObj)){ var di=dIx<0?dObj.length+dIx:dIx; if(di>=0&&di<dObj.length) dObj.splice(di,1); }
+      else if(dObj&&typeof dObj==="object"){ if(!(String(dIx) in dObj)) throw new PyErr("Không có nhãn '"+dIx+"' để xóa."); delete dObj[String(dIx)]; }
+      return;
+    }
     case "for": {
       var it=await evalExpr(st.iter,env,rt);
       if(typeof it==="string") it=it.split("");
+      if(it&&typeof it==="object"&&!Array.isArray(it)) it=Object.keys(it);
       if(!Array.isArray(it)) throw new PyErr("Vòng lặp for cần một danh sách hoặc range(...) nhé!");
+      var broke=false;
       for(var i=0;i<it.length;i++){
-        env.set(st["var"],it[i]);
-        try{ await execBlock(st.body,env,rt); }catch(ex){ if(ex instanceof BrkEx) break; if(ex instanceof ContEx) continue; throw ex; }
+        var item=it[i];
+        if(st.vars&&st.vars.length>1){
+          if(!Array.isArray(item)) throw new PyErr("Không tách được giá trị trong vòng lặp này.");
+          for(var vi=0;vi<st.vars.length;vi++) env.set(st.vars[vi], item[vi]);
+        } else env.set(st["var"],item);
+        try{ await execBlock(st.body,env,rt); }catch(ex){ if(ex instanceof BrkEx){ broke=true; break; } if(ex instanceof ContEx) continue; throw ex; }
       }
+      if(!broke&&st.elseBody) await execBlock(st.elseBody,env,rt);
       return;
     }
     case "while": {
-      var guard=0;
+      var guard=0, wBroke=false;
       while(truthy(await evalExpr(st.cond,env,rt))){
         if(++guard>5000) throw new PyErr("Vòng lặp while chạy quá nhiều lần! Có thể điều kiện không bao giờ sai.");
-        try{ await execBlock(st.body,env,rt); }catch(ex){ if(ex instanceof BrkEx) break; if(ex instanceof ContEx) continue; throw ex; }
+        try{ await execBlock(st.body,env,rt); }catch(ex){ if(ex instanceof BrkEx){ wBroke=true; break; } if(ex instanceof ContEx) continue; throw ex; }
       }
+      if(!wBroke&&st.elseBody) await execBlock(st.elseBody,env,rt);
       return;
     }
     case "if": {
@@ -910,74 +1011,22 @@ var CHAPTERS=[
  {key:"classes",name:"Lớp và Đối tượng",levels:4,desc:"Class và object — tư duy hướng đối tượng, cách các game và app lớn được tổ chức."}
 ];
 var DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
-var LEVELS=[
-/* ---------- Chương 1: Giới thiệu (mê cung) ---------- */
-{ch:0,type:"maze",title:"Bắt Đầu",mission:"Nhiệm vụ đầu tiên: đưa robot tới ngôi sao cách <b>3 ô</b>. Khung code đã có sẵn 2 dòng <code>player.move_forward()</code> — thêm <b>1 dòng</b> giống hệt nữa rồi bấm <b>CHẠY MÃ</b>. Trong Scratch đây là khối \"di chuyển 10 bước\"; trong Python, mỗi lệnh là một dòng chữ.",grid:["######","#S..G#","######"],dir:0,starter:"import player\nplayer.move_forward()\nplayer.move_forward()\n",steps:[{t:"Cho robot đi thẳng 1 ô nữa tới ngôi sao:",code:"player.move_forward()"}],sol:"import player\nplayer.move_forward()\nplayer.move_forward()\nplayer.move_forward()\n"},
-{ch:0,type:"maze",title:"Đi Xa Hơn",mission:"Hành lang thẳng dài <b>5 ô</b>. Hai cách làm: viết 5 dòng <code>move_forward()</code>, hoặc gọn hơn trong 1 dòng: <code>player.move_forward(5)</code> — số trong ngoặc là số bước. Lập trình viên thật luôn chọn cách gọn.",grid:["########","#S....G#","########"],dir:0,starter:"import player\n",steps:[{t:"Đi thẳng một lúc 5 bước:",code:"player.move_forward(5)"}],sol:"import player\nplayer.move_forward(5)\n"},
-{ch:0,type:"maze",title:"Ngã Rẽ Đầu Tiên",mission:"Đường gấp khúc hình chữ L. Lệnh mới: <code>player.turn_left()</code> quay robot sang trái 90 độ. Lộ trình: đi hết hành lang, rẽ trái, đi tiếp, rẽ trái lần nữa là tới ngôi sao.",grid:["#####","#G..#","###.#","#S..#","#####"],dir:0,starter:"import player\nplayer.move_forward()\nplayer.move_forward()\n",steps:[{t:"Quay mặt lên trên:",code:"player.turn_left()"},{t:"Đi lên 2 ô:",code:"player.move_forward(2)"},{t:"Quay mặt sang trái:",code:"player.turn_left()"},{t:"Đi 2 ô là tới ngôi sao:",code:"player.move_forward(2)"}],sol:"import player\nplayer.move_forward()\nplayer.move_forward()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_left()\nplayer.move_forward(2)\n"},
-{ch:0,type:"maze",title:"Nhặt Quả Táo",mission:"Trên đường có một quả táo. Đứng đúng ô có táo và gọi <code>player.collect()</code> để nhặt. Phải nhặt táo trước rồi mới đi tiếp tới ngôi sao — về đích mà thiếu táo vẫn chưa hoàn thành.",grid:["########","#S.A..G#","########"],dir:0,need:1,starter:"import player\n",steps:[{t:"Đi 2 bước tới ô có quả táo:",code:"player.move_forward(2)"},{t:"Nhặt quả táo:",code:"player.collect()"},{t:"Đi tiếp 3 bước tới ngôi sao:",code:"player.move_forward(3)"}],sol:"import player\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(3)\n"},
-{ch:0,type:"maze",title:"Đẩy Thùng Gỗ",mission:"Một thùng gỗ chắn giữa hành lang. Lệnh <code>player.push()</code> đẩy thùng tiến 1 ô và robot bước vào vị trí thùng vừa đứng. Đẩy thùng qua khỏi lối rẽ, rồi rẽ xuống hành lang dưới để tới ngôi sao.",grid:["#########","#S..B...#","#####.###","#......G#","#########"],dir:0,starter:"import player\n",steps:[{t:"Đi 2 bước tới sát thùng gỗ:",code:"player.move_forward(2)"},{t:"Đẩy thùng lần 1:",code:"player.push()"},{t:"Đẩy thùng lần 2 cho thùng qua khỏi lối rẽ:",code:"player.push()"},{t:"Quay mặt xuống dưới:",code:"player.turn_right()"},{t:"Đi xuống 2 ô:",code:"player.move_forward(2)"},{t:"Quay mặt sang phải:",code:"player.turn_left()"},{t:"Đi 2 bước tới ngôi sao:",code:"player.move_forward(2)"}],sol:"import player\nplayer.move_forward(2)\nplayer.push()\nplayer.push()\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_left()\nplayer.move_forward(2)\n"},
-{ch:0,type:"maze",title:"Robot Biết Nói",mission:"Lệnh <code>player.speak(\"...\")</code> cho robot hiện bong bóng thoại với nội dung nằm trong ngoặc kép. Thử thách: cho robot nói một câu bất kỳ, rồi đi tới ngôi sao.",grid:["######","#S..G#","######"],dir:0,starter:"import player\n",steps:[{t:"Cho robot nói lời chào:",code:"player.speak(\"Xin chào! Mình đi lấy sao đây!\")"},{t:"Đi thẳng 3 bước:",code:"player.move_forward(3)"}],sol:"import player\nplayer.speak(\"Xin chào! Mình đi lấy sao đây!\")\nplayer.move_forward(3)\n"},
-{ch:0,type:"maze",title:"Đường Zíc Zắc",mission:"Bài tổng kết chương 1 — tự viết toàn bộ code, khung code chỉ có sẵn <code>import player</code>. Con đường zíc zắc gồm 3 chặng; kết hợp <code>move_forward(n)</code> với rẽ phải/rẽ trái cho đúng nhịp.",grid:["########","#S.....#","######.#","#......#","#.######","#.....G#","########"],dir:0,starter:"import player\n",steps:[{t:"Đi hết hàng trên (5 bước), rẽ phải, xuống 2 ô:",code:"player.move_forward(5)\nplayer.turn_right()\nplayer.move_forward(2)"},{t:"Rẽ phải, đi hết hàng giữa (5 bước):",code:"player.turn_right()\nplayer.move_forward(5)"},{t:"Rẽ trái, xuống 2 ô, rẽ trái, đi 5 bước tới sao:",code:"player.turn_left()\nplayer.move_forward(2)\nplayer.turn_left()\nplayer.move_forward(5)"}],sol:"import player\nplayer.move_forward(5)\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(5)\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_left()\nplayer.move_forward(5)\n"},
-/* ---------- Chương 2: Biến và Kiểu (bài code) ---------- */
-{ch:1,type:"code",title:"Cái Hộp Đầu Tiên",mission:"Biến là một \"hộp\" có tên dùng để lưu dữ liệu — trong Scratch đó là khối màu cam \"đặt biến\". Tạo biến <code>ten</code> chứa chữ <b>Bin</b>, rồi dùng <code>print(ten)</code> in ra. Kết quả phải hiện đúng chữ <b>Bin</b>.",starter:"ten = \"\"\n",steps:[{t:"Bỏ chữ Bin vào hộp ten:",code:"ten = \"Bin\""},{t:"In giá trị trong hộp ra:",code:"print(ten)"}],sol:"ten = \"Bin\"\nprint(ten)\n",expect:["Bin"]},
-{ch:1,type:"code",title:"Biến Số Biết Tính",mission:"Biến chứa số thì tính toán được. Tạo <code>tuoi = 9</code>, rồi in ra <code>tuoi + 1</code>. Đáp án đúng: 10.",starter:"",steps:[{t:"Tạo biến tuoi bằng 9:",code:"tuoi = 9"},{t:"In tuổi năm sau:",code:"print(tuoi + 1)"}],sol:"tuoi = 9\nprint(tuoi + 1)\n",expect:["10"]},
-{ch:1,type:"code",title:"Nối Chữ Bằng Dấu Cộng",mission:"Với chuỗi (string), dấu <code>+</code> không cộng số mà NỐI chữ. Tạo <code>ho = \"Nguyen\"</code> và <code>ten = \"An\"</code>, in ra họ tên đầy đủ — nhớ chèn dấu cách ở giữa.",starter:"",steps:[{t:"Tạo hai biến ho và ten:",code:"ho = \"Nguyen\"\nten = \"An\""},{t:"In họ tên, nhớ cộng thêm dấu cách \" \":",code:"print(ho + \" \" + ten)"}],sol:"ho = \"Nguyen\"\nten = \"An\"\nprint(ho + \" \" + ten)\n",expect:["Nguyen An"]},
-{ch:1,type:"code",title:"Hai Biến Cùng Làm Việc",mission:"Cho sẵn <code>a = 7</code> và <code>b = 3</code>. In tổng của hai số ở dòng 1, tích của hai số ở dòng 2.",starter:"a = 7\nb = 3\n",steps:[{t:"In tổng a + b:",code:"print(a + b)"},{t:"In tích a * b:",code:"print(a * b)"}],sol:"a = 7\nb = 3\nprint(a + b)\nprint(a * b)\n",expect:["10","21"]},
-{ch:1,type:"code",title:"Đếm Số Chữ Cái",mission:"Hàm <code>len(...)</code> trả về độ dài của chuỗi hoặc danh sách. Biến <code>chu</code> đã có sẵn — in ra số chữ cái của nó.",starter:"chu = \"Python\"\n",steps:[{t:"In độ dài của chu:",code:"print(len(chu))"}],sol:"chu = \"Python\"\nprint(len(chu))\n",expect:["6"]},
-{ch:1,type:"code",title:"Cập Nhật Giá Trị Trong Hộp",mission:"Giá trị của biến thay đổi được. <code>diem</code> đang bằng 5; dòng <code>diem = diem + 10</code> nghĩa là: lấy diem cũ cộng 10 rồi cất lại vào diem. Thực hiện và in ra giá trị mới.",starter:"diem = 5\n",steps:[{t:"Cộng thêm 10 vào diem:",code:"diem = diem + 10"},{t:"In điểm mới:",code:"print(diem)"}],sol:"diem = 5\ndiem = diem + 10\nprint(diem)\n",expect:["15"]},
-{ch:1,type:"code",title:"In Một Câu Hoàn Chỉnh",mission:"<code>print(...)</code> in được nhiều giá trị cùng lúc, cách nhau bằng dấu phẩy — Python tự chèn dấu cách giữa chúng. Tạo <code>ten = \"Bo\"</code>, <code>keo = 4</code> và in thành câu: <b>Bo co 4 cai keo</b>.",starter:"",steps:[{t:"Tạo hai biến:",code:"ten = \"Bo\"\nkeo = 4"},{t:"In cả câu bằng dấu phẩy:",code:"print(ten, \"co\", keo, \"cai keo\")"}],sol:"ten = \"Bo\"\nkeo = 4\nprint(ten, \"co\", keo, \"cai keo\")\n",expect:["Bo co 4 cai keo"]},
-/* ---------- Chương 3: Toán tử (bài code) ---------- */
-{ch:2,type:"code",title:"Chia Lấy Nguyên, Chia Lấy Dư",mission:"Ba phép toán cần phân biệt rõ: <code>//</code> chia lấy phần nguyên, <code>%</code> chia lấy phần dư, <code>**</code> lũy thừa. In lần lượt <code>17 // 5</code>, <code>17 % 5</code>, <code>2 ** 4</code>, mỗi phép một dòng.",starter:"",steps:[{t:"In ba phép tính, mỗi cái một dòng print:",code:"print(17 // 5)\nprint(17 % 5)\nprint(2 ** 4)"}],sol:"print(17 // 5)\nprint(17 % 5)\nprint(2 ** 4)\n",expect:["3","2","16"]},
-{ch:2,type:"code",title:"Ngoặc Đơn Ưu Tiên Nhất",mission:"Thứ tự ưu tiên: ngoặc đơn tính trước, nhân/chia trước cộng/trừ. In <code>(3 + 4) * 2</code> ở dòng 1 và <code>10 - 2 * 3</code> ở dòng 2 — hai kết quả khác nhau chính vì thứ tự này.",starter:"",steps:[{t:"In hai biểu thức:",code:"print((3 + 4) * 2)\nprint(10 - 2 * 3)"}],sol:"print((3 + 4) * 2)\nprint(10 - 2 * 3)\n",expect:["14","4"]},
-{ch:2,type:"code",title:"Đúng Hay Sai?",mission:"Phép so sánh luôn trả về <b>True</b> hoặc <b>False</b> — kiểu dữ liệu boolean, nền tảng của mọi quyết định trong chương trình. In lần lượt: <code>8 &gt; 5</code>, <code>8 == 9</code>, <code>3 &lt;= 3</code>. Chú ý: so sánh bằng dùng hai dấu <code>==</code>.",starter:"",steps:[{t:"In ba phép so sánh:",code:"print(8 > 5)\nprint(8 == 9)\nprint(3 <= 3)"}],sol:"print(8 > 5)\nprint(8 == 9)\nprint(3 <= 3)\n",expect:["True","False","True"]},
-{ch:2,type:"code",title:"Kiểm Tra Số Chẵn",mission:"Kỹ thuật kinh điển để kiểm tra số chẵn: <code>so % 2 == 0</code>. Với <code>so = 12</code> đã cho sẵn, in phần dư khi chia 2 ở dòng 1 và kết quả kiểm tra chẵn ở dòng 2.",starter:"so = 12\n",steps:[{t:"In phần dư khi chia 2:",code:"print(so % 2)"},{t:"In kết quả kiểm tra số chẵn:",code:"print(so % 2 == 0)"}],sol:"so = 12\nprint(so % 2)\nprint(so % 2 == 0)\n",expect:["0","True"]},
-/* ---------- Chương 4: Vòng lặp (mê cung) ---------- */
-{ch:3,type:"maze",title:"Đường Cao Tốc",mission:"Hành lang thẳng 7 bước. Thay vì viết 7 dòng giống nhau, dùng vòng lặp <code>for i in range(7):</code> và thụt lề lệnh đi thẳng vào trong — chỉ 2 dòng. Đây chính là khối \"lặp lại 10 lần\" của Scratch, viết bằng chữ.",grid:["##########","#S......G#","##########"],dir:0,starter:"import player\nfor i in range(7):\n    ",steps:[{t:"Lệnh đi thẳng phải thụt lề nằm trong vòng for:",code:"    player.move_forward()"}],sol:"import player\nfor i in range(7):\n    player.move_forward()\n"},
-{ch:3,type:"maze",title:"Con Rắn Uốn Lượn",mission:"Mê cung hình con rắn: 3 hàng, mỗi hàng 6 bước, nối nhau bằng đoạn xuống 2 ô. Dùng một vòng <code>for</code> cho mỗi hàng dài thay vì viết hàng chục dòng lệnh rời.",grid:["#########","#S......#","#######.#","#.......#","#.#######","#......G#","#########"],dir:0,starter:"import player\n",steps:[{t:"Đi hết hàng 1 bằng for, rẽ phải, xuống 2 ô:",code:"for i in range(6):\n    player.move_forward()\nplayer.turn_right()\nplayer.move_forward(2)"},{t:"Rẽ phải, đi hết hàng 2 bằng for:",code:"player.turn_right()\nfor i in range(6):\n    player.move_forward()"},{t:"Rẽ trái, xuống 2 ô, rẽ trái, đi hết hàng cuối:",code:"player.turn_left()\nplayer.move_forward(2)\nplayer.turn_left()\nfor i in range(6):\n    player.move_forward()"}],sol:"import player\nfor i in range(6):\n    player.move_forward()\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nfor i in range(6):\n    player.move_forward()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_left()\nfor i in range(6):\n    player.move_forward()\n"},
-{ch:3,type:"maze",title:"Đi Tới Khi Chạm Tường",mission:"Chưa biết hành lang dài bao nhiêu thì đừng đếm — dùng <code>while player.can_move_forward():</code>, robot tự đi và dừng ngay trước bức tường. Khác biệt cốt lõi: <code>for</code> lặp theo số lần biết trước, <code>while</code> lặp theo điều kiện.",grid:["############","#S........G#","############"],dir:0,starter:"import player\nwhile player.can_move_forward():\n    ",steps:[{t:"Lệnh đi thẳng thụt lề trong vòng while:",code:"    player.move_forward()"}],sol:"import player\nwhile player.can_move_forward():\n    player.move_forward()\n"},
-{ch:3,type:"maze",title:"Robot Tự Đi Ba Hàng",mission:"Ba hành lang nối nhau với độ dài khác nhau. Mỗi hành lang xử lý bằng một vòng <code>while</code>; giữa các hành lang, rẽ và đi xuống 2 ô. Viết đúng, robot tự \"đo\" mọi hành lang mà không cần đếm bước.",grid:["########","#S.....#","######.#","#......#","#.######","#.....G#","########"],dir:0,starter:"import player\n",steps:[{t:"Hàng 1: while đi thẳng, rẽ phải, xuống 2 ô:",code:"while player.can_move_forward():\n    player.move_forward()\nplayer.turn_right()\nplayer.move_forward(2)"},{t:"Rẽ phải, hàng 2 cũng dùng while:",code:"player.turn_right()\nwhile player.can_move_forward():\n    player.move_forward()"},{t:"Rẽ trái, xuống 2 ô, rẽ trái, while tới ngôi sao:",code:"player.turn_left()\nplayer.move_forward(2)\nplayer.turn_left()\nwhile player.can_move_forward():\n    player.move_forward()"}],sol:"import player\nwhile player.can_move_forward():\n    player.move_forward()\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nwhile player.can_move_forward():\n    player.move_forward()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_left()\nwhile player.can_move_forward():\n    player.move_forward()\n"},
-/* ---------- Chương 5: List (bài code) ---------- */
-{ch:4,type:"code",title:"Danh Sách Đầu Tiên",mission:"List lưu nhiều giá trị trong một biến, viết trong ngoặc vuông — giống \"danh sách\" trong Scratch nhưng mạnh hơn nhiều. Tạo <code>mon = [\"pho\", \"bun\", \"com\"]</code> và in số phần tử bằng <code>len(mon)</code>.",starter:"",steps:[{t:"Tạo list mon ăn:",code:"mon = [\"pho\", \"bun\", \"com\"]"},{t:"In số lượng món:",code:"print(len(mon))"}],sol:"mon = [\"pho\", \"bun\", \"com\"]\nprint(len(mon))\n",expect:["3"]},
-{ch:4,type:"code",title:"Vị Trí Trong Danh Sách",mission:"Mỗi phần tử trong list có một vị trí (index) và Python đếm từ <b>0</b>. <code>mon[0]</code> là phần tử đầu tiên, <code>mon[-1]</code> là phần tử cuối cùng. In hai phần tử đó, mỗi cái một dòng.",starter:"mon = [\"pho\", \"bun\", \"com\"]\n",steps:[{t:"In món đầu tiên:",code:"print(mon[0])"},{t:"In món cuối cùng:",code:"print(mon[-1])"}],sol:"mon = [\"pho\", \"bun\", \"com\"]\nprint(mon[0])\nprint(mon[-1])\n",expect:["pho","com"]},
-{ch:4,type:"code",title:"Thêm Đồ Vào Danh Sách",mission:"<code>.append(...)</code> thêm phần tử vào cuối list. Tạo list rỗng <code>trai = []</code>, append \"tao\" rồi \"cam\", sau đó in số lượng và in toàn bộ list.",starter:"",steps:[{t:"Tạo list rỗng và thêm 2 quả:",code:"trai = []\ntrai.append(\"tao\")\ntrai.append(\"cam\")"},{t:"In số lượng và cả danh sách:",code:"print(len(trai))\nprint(trai)"}],sol:"trai = []\ntrai.append(\"tao\")\ntrai.append(\"cam\")\nprint(len(trai))\nprint(trai)\n",expect:["2","['tao', 'cam']"]},
-{ch:4,type:"code",title:"Duyệt Từng Món",mission:"Vòng <code>for</code> duyệt từng phần tử của list theo thứ tự. Với list [1, 2, 3], in ra mỗi số nhân đôi, mỗi kết quả một dòng.",starter:"",steps:[{t:"Duyệt list và in số nhân đôi:",code:"for x in [1, 2, 3]:\n    print(x * 2)"}],sol:"for x in [1, 2, 3]:\n    print(x * 2)\n",expect:["2","4","6"]},
-{ch:4,type:"code",title:"Cộng Dồn Điểm Số",mission:"Mẫu code (pattern) tính tổng kinh điển mà lập trình viên nào cũng dùng: khởi tạo <code>tong = 0</code>, rồi vòng <code>for</code> cộng dồn từng phần tử vào tong. Áp dụng với list [4, 5, 6] và in tổng.",starter:"",steps:[{t:"Cộng dồn từng số vào tong:",code:"tong = 0\nfor x in [4, 5, 6]:\n    tong = tong + x"},{t:"In tổng cuối cùng:",code:"print(tong)"}],sol:"tong = 0\nfor x in [4, 5, 6]:\n    tong = tong + x\nprint(tong)\n",expect:["15"]},
-{ch:4,type:"code",title:"Tìm Số Lớn Nhất",mission:"<code>max(...)</code> và <code>min(...)</code> tìm giá trị lớn nhất / nhỏ nhất trong list. In max của [3, 9, 5] ở dòng 1, min ở dòng 2.",starter:"",steps:[{t:"In max và min của list:",code:"print(max([3, 9, 5]))\nprint(min([3, 9, 5]))"}],sol:"print(max([3, 9, 5]))\nprint(min([3, 9, 5]))\n",expect:["9","3"]},
-/* ---------- Chương 6: Điều kiện (3 code + 3 mê cung) ---------- */
-{ch:5,type:"code",title:"Nếu Thì",mission:"Khối <code>if / else</code> cho chương trình tự lựa chọn — chính là khối \"nếu... thì... ngược lại\" trong Scratch. Với <code>tuoi = 12</code>: nếu <code>tuoi &gt;= 10</code> thì in <b>Du tuoi</b>, ngược lại in <b>Chua du</b>.",starter:"tuoi = 12\n",steps:[{t:"Viết khối if kiểm tra tuổi:",code:"if tuoi >= 10:\n    print(\"Du tuoi\")"},{t:"Thêm nhánh else ở dưới (thẳng hàng với if):",code:"else:\n    print(\"Chua du\")"}],sol:"tuoi = 12\nif tuoi >= 10:\n    print(\"Du tuoi\")\nelse:\n    print(\"Chua du\")\n",expect:["Du tuoi"]},
-{ch:5,type:"code",title:"Xếp Loại Học Lực",mission:"Nhiều trường hợp thì dùng <code>elif</code> (viết tắt của else-if: trường hợp trên sai thì kiểm tra tiếp trường hợp này). Với <code>diem = 7</code>: từ 8 trở lên in <b>Gioi</b>, từ 6 trở lên in <b>Kha</b>, còn lại in <b>Trung binh</b>.",starter:"diem = 7\n",steps:[{t:"Nhánh if đầu tiên:",code:"if diem >= 8:\n    print(\"Gioi\")"},{t:"Nhánh elif và else:",code:"elif diem >= 6:\n    print(\"Kha\")\nelse:\n    print(\"Trung binh\")"}],sol:"diem = 7\nif diem >= 8:\n    print(\"Gioi\")\nelif diem >= 6:\n    print(\"Kha\")\nelse:\n    print(\"Trung binh\")\n",expect:["Kha"]},
-{ch:5,type:"code",title:"Chỉ In Số Chẵn",mission:"Kết hợp vòng lặp + điều kiện để LỌC dữ liệu: chạy <code>for i in range(6):</code>, chỉ in i khi <code>i % 2 == 0</code>. Kết quả đúng chỉ gồm các số chẵn.",starter:"",steps:[{t:"Vòng for kết hợp if:",code:"for i in range(6):\n    if i % 2 == 0:\n        print(i)"}],sol:"for i in range(6):\n    if i % 2 == 0:\n        print(i)\n",expect:["0","2","4"]},
-{ch:5,type:"maze",title:"Robot Tự Rẽ",mission:"Nâng cấp tư duy: robot tự ra quyết định. Vòng <code>for</code> đã có sẵn nhánh <code>if player.can_move_forward():</code> để đi thẳng. Nhiệm vụ: điền lệnh rẽ phải vào nhánh <code>else</code>, thụt lề 8 dấu cách.",grid:["##########","#S.......#","########.#","#G.......#","##########"],dir:0,starter:"import player\nfor i in range(20):\n    if player.can_move_forward():\n        player.move_forward()\n    else:\n        ",steps:[{t:"Điền lệnh rẽ phải vào nhánh else (thụt lề 8 dấu cách):",code:"        player.turn_right()"}],sol:"import player\nfor i in range(20):\n    if player.can_move_forward():\n        player.move_forward()\n    else:\n        player.turn_right()\n"},
-{ch:5,type:"maze",title:"Tự Đi Tới Đích",mission:"Dùng <code>while not player.is_at_goal():</code> — robot tự chạy và dừng đúng khoảnh khắc chạm ngôi sao, không thừa một bước nào. Vẫn còn thiếu lệnh ở nhánh <code>else</code>; điền vào.",grid:["##########","#S.......#","########.#","########.#","#G.......#","##########"],dir:0,starter:"import player\nwhile not player.is_at_goal():\n    if player.can_move_forward():\n        player.move_forward()\n    else:\n        ",steps:[{t:"Điền lệnh rẽ phải vào nhánh else:",code:"        player.turn_right()"}],sol:"import player\nwhile not player.is_at_goal():\n    if player.can_move_forward():\n        player.move_forward()\n    else:\n        player.turn_right()\n"},
-{ch:5,type:"maze",title:"Nhặt Táo Rồi Rẽ",mission:"Bài kết hợp 3 kỹ năng: đi thẳng, <code>collect()</code> nhặt táo ở góc đường, rẽ xuống hành lang dưới và về đích. Tự viết toàn bộ code.",grid:["########","#S..A..#","######.#","#G.....#","########"],dir:0,need:1,starter:"import player\n",steps:[{t:"Đi 3 bước tới ô táo và nhặt:",code:"player.move_forward(3)\nplayer.collect()"},{t:"Đi tiếp 2 bước, rẽ phải, xuống 2 ô:",code:"player.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(2)"},{t:"Rẽ phải, đi 5 bước tới ngôi sao:",code:"player.turn_right()\nplayer.move_forward(5)"}],sol:"import player\nplayer.move_forward(3)\nplayer.collect()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(5)\n"},
-/* ---------- Chương 7: Hàm (4 code + 2 mê cung) ---------- */
-{ch:6,type:"code",title:"Tạo Lệnh Của Riêng Em",mission:"Từ khóa <code>def</code> định nghĩa một HÀM — tương đương khối tự tạo \"My Blocks\" trong Scratch. Định nghĩa hàm <code>chao()</code> in ra <b>Xin chao!</b>, rồi gọi hàm 2 lần.",starter:"",steps:[{t:"Tạo hàm chao:",code:"def chao():\n    print(\"Xin chao!\")"},{t:"Gọi hàm hai lần:",code:"chao()\nchao()"}],sol:"def chao():\n    print(\"Xin chao!\")\n\nchao()\nchao()\n",expect:["Xin chao!","Xin chao!"]},
-{ch:6,type:"code",title:"Hàm Nhận Nguyên Liệu",mission:"Hàm nhận dữ liệu đầu vào qua THAM SỐ đặt trong ngoặc. Định nghĩa <code>def chao(ten):</code> in ra \"Chao\" kèm theo tên, rồi gọi <code>chao(\"Bin\")</code>.",starter:"",steps:[{t:"Tạo hàm chao có tham số ten:",code:"def chao(ten):\n    print(\"Chao\", ten)"},{t:"Gọi hàm với tên Bin:",code:"chao(\"Bin\")"}],sol:"def chao(ten):\n    print(\"Chao\", ten)\n\nchao(\"Bin\")\n",expect:["Chao Bin"]},
-{ch:6,type:"code",title:"Hàm Trả Kết Quả",mission:"<code>return</code> trả kết quả ra ngoài để dùng tiếp, thay vì in luôn tại chỗ. Định nghĩa <code>def tong(a, b):</code> return về a + b, rồi in <code>tong(4, 5)</code>.",starter:"",steps:[{t:"Tạo hàm tong có return:",code:"def tong(a, b):\n    return a + b"},{t:"In kết quả tong(4, 5):",code:"print(tong(4, 5))"}],sol:"def tong(a, b):\n    return a + b\n\nprint(tong(4, 5))\n",expect:["9"]},
-{ch:6,type:"code",title:"Hàm Bình Phương",mission:"Tự viết một hàm tính toán hoàn chỉnh: <code>binh_phuong(x)</code> return về x * x. In kết quả của <code>binh_phuong(6)</code>.",starter:"",steps:[{t:"Tạo hàm binh_phuong:",code:"def binh_phuong(x):\n    return x * x"},{t:"In bình phương của 6:",code:"print(binh_phuong(6))"}],sol:"def binh_phuong(x):\n    return x * x\n\nprint(binh_phuong(6))\n",expect:["36"]},
-{ch:6,type:"maze",title:"Cầu Thang Ba Bậc",mission:"Cầu thang có một mẫu chuyển động lặp lại 3 lần: đi ngang, xuống 1 bậc, quay lại hướng ngang. Gói mẫu đó thành hàm <code>def bac():</code> (khung hàm đã có sẵn), gọi 3 lần, rồi đi nốt đoạn cuối. Đây là lý do lập trình viên tạo hàm: viết một lần, dùng nhiều lần.",grid:["##########","#S..######","###...####","#####...##","#######..#","########G#"],dir:0,starter:"import player\ndef bac():\n    player.move_forward(2)\n    player.turn_right()\n    player.move_forward()\n    player.turn_left()\n\n",steps:[{t:"Gọi hàm bac() ba lần để xuống 3 bậc:",code:"bac()\nbac()\nbac()"},{t:"Đi nốt: 1 bước ngang, rẽ phải, xuống ngôi sao:",code:"player.move_forward()\nplayer.turn_right()\nplayer.move_forward()"}],sol:"import player\ndef bac():\n    player.move_forward(2)\n    player.turn_right()\n    player.move_forward()\n    player.turn_left()\n\nbac()\nbac()\nbac()\nplayer.move_forward()\nplayer.turn_right()\nplayer.move_forward()\n"},
-{ch:6,type:"maze",title:"Hàm Đi Theo Số Bước",mission:"Hàm <code>def di(n):</code> đã có sẵn — bên trong là vòng <code>for</code> đi đúng n bước. Dùng hàm này để đi hết con đường rắn: 5 bước, xuống, 5 bước, xuống, 5 bước. So với màn \"Con Rắn Uốn Lượn\", code lần này ngắn hơn hẳn.",grid:["########","#S.....#","######.#","#......#","#.######","#.....G#","########"],dir:0,starter:"import player\ndef di(n):\n    for i in range(n):\n        player.move_forward()\n\n",steps:[{t:"Đi hết hàng 1, rẽ phải, xuống 2 ô:",code:"di(5)\nplayer.turn_right()\ndi(2)"},{t:"Rẽ phải, đi hết hàng 2:",code:"player.turn_right()\ndi(5)"},{t:"Rẽ trái, xuống 2 ô, rẽ trái, đi hàng cuối:",code:"player.turn_left()\ndi(2)\nplayer.turn_left()\ndi(5)"}],sol:"import player\ndef di(n):\n    for i in range(n):\n        player.move_forward()\n\ndi(5)\nplayer.turn_right()\ndi(2)\nplayer.turn_right()\ndi(5)\nplayer.turn_left()\ndi(2)\nplayer.turn_left()\ndi(5)\n"},
-/* ---------- Chương 8: Dict (bài code) ---------- */
-{ch:7,type:"code",title:"Sổ Liên Lạc Mini",mission:"Dict lưu dữ liệu theo cặp KEY → VALUE trong ngoặc nhọn, tra cứu bằng key — như tra từ điển. Dict <code>ban</code> đã có sẵn; in tên bằng <code>ban[\"ten\"]</code>.",starter:"ban = {\"ten\": \"Bin\", \"tuoi\": 9}\n",steps:[{t:"In tên tra theo nhãn ten:",code:"print(ban[\"ten\"])"}],sol:"ban = {\"ten\": \"Bin\", \"tuoi\": 9}\nprint(ban[\"ten\"])\n",expect:["Bin"]},
-{ch:7,type:"code",title:"Tính Toán Với Giá Trị Trong Dict",mission:"Giá trị lấy ra từ dict dùng như biến thường. In tuổi trong dict <code>ban</code> cộng thêm 1.",starter:"ban = {\"ten\": \"Bin\", \"tuoi\": 9}\n",steps:[{t:"In tuổi cộng 1:",code:"print(ban[\"tuoi\"] + 1)"}],sol:"ban = {\"ten\": \"Bin\", \"tuoi\": 9}\nprint(ban[\"tuoi\"] + 1)\n",expect:["10"]},
-{ch:7,type:"code",title:"Thêm Nhãn Mới",mission:"Thêm key mới vào dict bằng phép gán: <code>hop[\"keo\"] = 5</code>. Tạo dict rỗng <code>hop = {}</code>, thêm key \"keo\" với giá trị 5, rồi in ra giá trị đó.",starter:"",steps:[{t:"Tạo dict rỗng và thêm nhãn keo:",code:"hop = {}\nhop[\"keo\"] = 5"},{t:"In số kẹo trong hộp:",code:"print(hop[\"keo\"])"}],sol:"hop = {}\nhop[\"keo\"] = 5\nprint(hop[\"keo\"])\n",expect:["5"]},
-{ch:7,type:"code",title:"Sửa Giá Trị Cũ",mission:"Gán lại vào key đã có sẽ GHI ĐÈ giá trị cũ. Sửa tuổi của Bin trong dict <code>ban</code> thành 10 và in ra.",starter:"ban = {\"ten\": \"Bin\", \"tuoi\": 9}\n",steps:[{t:"Sửa tuổi thành 10 và in ra:",code:"ban[\"tuoi\"] = 10\nprint(ban[\"tuoi\"])"}],sol:"ban = {\"ten\": \"Bin\", \"tuoi\": 9}\nban[\"tuoi\"] = 10\nprint(ban[\"tuoi\"])\n",expect:["10"]},
-{ch:7,type:"code",title:"Tra Cứu Theo Danh Sách Nhãn",mission:"Dùng vòng <code>for</code> duyệt một list các key, rồi tra dict theo từng key. In lần lượt tên và tuổi của Bin, mỗi giá trị một dòng.",starter:"ban = {\"ten\": \"Bin\", \"tuoi\": 9}\n",steps:[{t:"Duyệt list nhãn và in giá trị:",code:"for k in [\"ten\", \"tuoi\"]:\n    print(ban[k])"}],sol:"ban = {\"ten\": \"Bin\", \"tuoi\": 9}\nfor k in [\"ten\", \"tuoi\"]:\n    print(ban[k])\n",expect:["Bin","9"]},
-{ch:7,type:"code",title:"Danh Sách Bạn Bè",mission:"Cấu trúc dữ liệu đứng sau các app thật: một LIST chứa nhiều DICT (ví dụ danh sách bạn bè, mỗi bạn là một dict). List <code>ban_be</code> đã có sẵn — in tên của bạn thứ hai. Nhớ: index đếm từ 0.",starter:"ban_be = [{\"ten\": \"An\"}, {\"ten\": \"Binh\"}]\n",steps:[{t:"In tên bạn ở vị trí 1:",code:"print(ban_be[1][\"ten\"])"}],sol:"ban_be = [{\"ten\": \"An\"}, {\"ten\": \"Binh\"}]\nprint(ban_be[1][\"ten\"])\n",expect:["Binh"]},
-/* ---------- Chương 9: Class (bài code) ---------- */
-{ch:8,type:"code",title:"Khuôn Đúc Đầu Tiên",mission:"CLASS là bản thiết kế, OBJECT là vật tạo ra từ bản thiết kế đó. Hàm <code>__init__</code> tự chạy khi tạo object và lưu dữ liệu vào <code>self</code>. Khung class Cho đã có sẵn — tạo bạn chó tên <b>Muc</b> và gọi phương thức <code>sua()</code>.",starter:"class Cho:\n    def __init__(self, ten):\n        self.ten = ten\n    def sua(self):\n        print(self.ten, \"noi: Gau gau!\")\n\n",steps:[{t:"Đúc một bạn chó tên Muc:",code:"mun = Cho(\"Muc\")"},{t:"Gọi lệnh sua() của bạn ấy:",code:"mun.sua()"}],sol:"class Cho:\n    def __init__(self, ten):\n        self.ten = ten\n    def sua(self):\n        print(self.ten, \"noi: Gau gau!\")\n\nmun = Cho(\"Muc\")\nmun.sua()\n",expect:["Muc noi: Gau gau!"]},
-{ch:8,type:"code",title:"Robot Tự Giới Thiệu",mission:"Mỗi object giữ dữ liệu riêng của nó. Viết class <code>Robot</code> có tên và mức pin, thêm phương thức <code>gioi_thieu()</code> in đúng dòng: <b>Toi la R2 pin 90</b>.",starter:"",steps:[{t:"Tạo khuôn Robot với __init__:",code:"class Robot:\n    def __init__(self, ten, pin):\n        self.ten = ten\n        self.pin = pin"},{t:"Thêm lệnh gioi_thieu vào trong class (thụt lề 4):",code:"    def gioi_thieu(self):\n        print(\"Toi la\", self.ten, \"pin\", self.pin)"},{t:"Đúc robot R2 pin 90 và cho bạn ấy giới thiệu:",code:"r2 = Robot(\"R2\", 90)\nr2.gioi_thieu()"}],sol:"class Robot:\n    def __init__(self, ten, pin):\n        self.ten = ten\n        self.pin = pin\n    def gioi_thieu(self):\n        print(\"Toi la\", self.ten, \"pin\", self.pin)\n\nr2 = Robot(\"R2\", 90)\nr2.gioi_thieu()\n",expect:["Toi la R2 pin 90"]},
-{ch:8,type:"code",title:"Hai Bạn Chó Khác Nhau",mission:"Một class tạo được nhiều object độc lập. Dùng class Cho có sẵn: tạo bạn <b>Muc</b> và bạn <b>Vang</b>, gọi <code>sua()</code> cho cả hai và quan sát mỗi object nhớ đúng tên của mình.",starter:"class Cho:\n    def __init__(self, ten):\n        self.ten = ten\n    def sua(self):\n        print(self.ten, \"noi: Gau gau!\")\n\n",steps:[{t:"Đúc hai bạn chó:",code:"a = Cho(\"Muc\")\nb = Cho(\"Vang\")"},{t:"Cho cả hai cùng sủa:",code:"a.sua()\nb.sua()"}],sol:"class Cho:\n    def __init__(self, ten):\n        self.ten = ten\n    def sua(self):\n        print(self.ten, \"noi: Gau gau!\")\n\na = Cho(\"Muc\")\nb = Cho(\"Vang\")\na.sua()\nb.sua()\n",expect:["Muc noi: Gau gau!","Vang noi: Gau gau!"]},
-{ch:8,type:"code",title:"Hình Vuông Biết Tính",mission:"Object không chỉ lưu dữ liệu mà còn tính toán bằng phương thức của riêng nó. Viết class <code>Vuong</code> lưu độ dài cạnh, phương thức <code>dien_tich()</code> return về cạnh × cạnh. In diện tích hình vuông cạnh 5.",starter:"",steps:[{t:"Tạo khuôn Vuong với __init__:",code:"class Vuong:\n    def __init__(self, canh):\n        self.canh = canh"},{t:"Thêm lệnh dien_tich (thụt lề 4):",code:"    def dien_tich(self):\n        return self.canh * self.canh"},{t:"Đúc hình cạnh 5 và in diện tích:",code:"v = Vuong(5)\nprint(v.dien_tich())"}],sol:"class Vuong:\n    def __init__(self, canh):\n        self.canh = canh\n    def dien_tich(self):\n        return self.canh * self.canh\n\nv = Vuong(5)\nprint(v.dien_tich())\n",expect:["25"]}
-];
-/* ---------- Sách Mã ---------- */
+var LEVELS=[{"ch": 0, "title": "Bước Đi Đầu Tiên", "mission": "Chào mừng em đến với khu vườn! 🐱 Đây là <b>trình soạn code</b>: em gõ lệnh ở khung bên trái, bấm nút <b>▶ CHẠY</b> là mèo robot làm theo.<br>Lệnh đầu tiên: <code>player.move_forward()</code> = đi thẳng <b>1 bước</b>.<br>Code đã viết sẵn 2 dòng. Nhiệm vụ của em: <b>thêm 1 dòng nữa</b> để mèo đi đủ 3 bước tới ngôi sao ⭐.", "grid": ["#####", "#s,,#", "#.,,#", "#.,,#", "#g,,#", "#####"], "dir": 1, "starter": "import player\nplayer.move_forward()\nplayer.move_forward()\n", "steps": [{"t": "Mèo cần đi 3 bước nhưng code mới có 2 dòng đi thẳng. Thêm 1 dòng giống hệt ở cuối:", "code": "player.move_forward()"}], "sol": "import player\nplayer.move_forward()\nplayer.move_forward()\nplayer.move_forward()\n", "goal": {"star": true}, "type": "maze"}, {"ch": 0, "title": "Rẽ Và Đếm Bước", "mission": "Đường đi hôm nay bị <b>cong</b>. Hai lệnh mới:<br>• <code>player.turn_left()</code> / <code>player.turn_right()</code>: quay mặt sang trái / phải (không bước đi).<br>• <code>player.move_forward(2)</code>: đi liền <b>2 bước</b> — số trong ngoặc là số bước.<br>Đường đi: xuống 1 bước, rẽ trái, đi 1 bước, rẽ phải, đi 2 bước tới ngôi sao.", "grid": ["######", "#,s,,#", "#,..,#", "#,,.,#", "#,,g,#", "#,,,,#", "######"], "dir": 1, "starter": "import player\nplayer.move_forward()\n", "steps": [{"t": "Xuống 1 bước rồi quay sang trái (đang hướng xuống, trái là hướng đi ngang sang phải của bản đồ):", "code": "player.turn_left()\nplayer.move_forward()"}, {"t": "Quay phải để hướng xuống lại, rồi đi liền 2 bước tới ngôi sao:", "code": "player.turn_right()\nplayer.move_forward(2)"}], "sol": "import player\nplayer.move_forward()\nplayer.turn_left()\nplayer.move_forward()\nplayer.turn_right()\nplayer.move_forward(2)\n", "goal": {"star": true}, "type": "maze"}, {"ch": 0, "title": "Hái Dâu Dọc Đường", "mission": "Trên đường có <b>4 quả dâu</b> 🍓. Đứng đúng ô có quả rồi gọi <code>player.collect()</code> để nhặt.<br>Nhiệm vụ: nhặt đủ 4 quả dâu và về tới ngôi sao. Nhớ dùng <code>move_forward(số)</code> cho đoạn thẳng dài để code ngắn gọn!", "grid": ["#########", "#s..R...#", "#######.#", "#R......#", "#.#######", "#..R.R.g#", "#########"], "dir": 0, "starter": "import player\nplayer.move_forward(3)\nplayer.collect()\n", "steps": [{"t": "Đi tiếp 3 bước, rẽ phải, xuống 2 bước:", "code": "player.move_forward(3)\nplayer.turn_right()\nplayer.move_forward(2)"}, {"t": "Rẽ phải, đi 6 bước về đầu hàng dưới, nhặt quả dâu thứ hai:", "code": "player.turn_right()\nplayer.move_forward(6)\nplayer.collect()"}, {"t": "Rẽ trái, xuống 2, rẽ trái, rồi vừa đi vừa nhặt 2 quả dâu còn lại:", "code": "player.turn_left()\nplayer.move_forward(2)\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)"}], "sol": "import player\nplayer.move_forward(3)\nplayer.collect()\nplayer.move_forward(3)\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(6)\nplayer.collect()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\n", "goal": {"star": true, "collect": 4}, "type": "maze"}, {"ch": 0, "title": "Đẩy Thùng Dọn Đường", "mission": "Một <b>thùng gỗ</b> 📦 chắn giữa hành lang hẹp. Lệnh mới: <code>player.push()</code> — khi mèo <b>đứng sát và quay mặt về phía thùng</b>, lệnh này đẩy thùng tiến 1 ô và mèo bước vào chỗ thùng vừa đứng.<br>Nhiệm vụ: đẩy thùng về phía trước cho tới khi lối đi xuống mở ra, rồi đi xuống ngôi sao.", "grid": ["##########", "#s..B....#", "######..##", "#......g.#", "##########"], "dir": 0, "starter": "import player\nplayer.move_forward(2)\n", "steps": [{"t": "Đẩy thùng 4 lần liên tiếp (mỗi lần thùng nhích 1 ô):", "code": "player.push()\nplayer.push()\nplayer.push()\nplayer.push()"}, {"t": "Giờ lối xuống đã mở: rẽ phải rồi đi 2 bước tới ngôi sao:", "code": "player.turn_right()\nplayer.move_forward(2)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.push()\nplayer.push()\nplayer.push()\nplayer.push()\nplayer.turn_right()\nplayer.move_forward(2)\n", "goal": {"star": true}, "type": "maze"}, {"ch": 0, "title": "Nói Lời Chào Ở Ba Dấu X", "mission": "Lệnh mới: <code>player.speak(\"Hello\")</code> — mèo sẽ <b>nói</b> câu chữ trong ngoặc kép, hiện lên bong bóng thoại.<br>Trên đường có <b>3 dấu X</b>. Đứng đúng lên từng dấu X và nói đúng câu <code>\"Hello\"</code> (viết hoa chữ H nhé!), rồi về ngôi sao.", "grid": ["##########", "#,,,,,,,,#", "#s.X.X.Xg#", "#,,,,,,,,#", "##########"], "dir": 0, "starter": "import player\nplayer.move_forward(2)\nplayer.speak(\"Hello\")\n", "steps": [{"t": "Dấu X đầu tiên đã làm mẫu. Đi tiếp 2 bước tới dấu X thứ hai và nói:", "code": "player.move_forward(2)\nplayer.speak(\"Hello\")"}, {"t": "Dấu X cuối cùng, rồi đi 1 bước về ngôi sao:", "code": "player.move_forward(2)\nplayer.speak(\"Hello\")\nplayer.move_forward(1)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.speak(\"Hello\")\nplayer.move_forward(2)\nplayer.speak(\"Hello\")\nplayer.move_forward(2)\nplayer.speak(\"Hello\")\nplayer.move_forward(1)\n", "goal": {"star": true, "speaks": ["Hello", "Hello", "Hello"]}, "type": "maze"}, {"ch": 0, "title": "Bắc Cầu Qua Suối", "mission": "Một con suối 🌊 chắn đường tới ngôi sao. Lệnh mới: <code>player.build(\"bridge\")</code> = bắc cầu qua ô nước <b>ngay trước mặt</b>.<br>Nhưng bắc cầu cần <b>4 khúc gỗ</b> 🪵! Hãy đi nhặt đủ 4 khúc gỗ trong vườn trước (đứng lên ô có gỗ, gọi <code>player.collect()</code>), rồi đứng trước mặt nước và bắc cầu.<br><i>Mẹo: suối chảy dọc cả vườn, em bắc cầu ở hàng nào cũng qua được.</i>", "grid": ["###########", "#,,,,,~,,,#", "#s.L..~..g#", "#..L..~,,,#", "#.L.L.~,,,#", "#,,,,,~,,,#", "###########"], "dir": 0, "bridgeCost": 4, "starter": "import player\nplayer.move_forward(2)\nplayer.collect()\n", "steps": [{"t": "Nhặt khúc gỗ thứ hai ở hàng dưới:", "code": "player.turn_right()\nplayer.move_forward(1)\nplayer.collect()"}, {"t": "Sang trái 1 bước, xuống hàng cuối nhặt gỗ thứ ba, rồi sang phải nhặt gỗ thứ tư:", "code": "player.turn_right()\nplayer.move_forward(1)\nplayer.turn_left()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.collect()"}, {"t": "Lên lại bờ suối, quay mặt về phía nước, bắc cầu rồi qua suối:", "code": "player.turn_left()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.build(\"bridge\")\nplayer.move_forward(4)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.turn_left()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.collect()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.build(\"bridge\")\nplayer.move_forward(4)\n", "goal": {"star": true, "built": 1}, "type": "maze"}, {"ch": 0, "title": "Thử Thách Cuối Chương 1", "mission": "Bài tổng hợp của chương 1 — <b>không có lệnh mới</b>, chỉ dùng lại tất cả: đi, rẽ, <code>push()</code>, <code>collect()</code>, <code>build(\"bridge\")</code>.<br>Kế hoạch: đẩy thùng sang phải 2 lần → vòng xuống nhặt 2 khúc gỗ → quay lại bờ suối → bắc cầu (cần 2 khúc gỗ) → qua suối tới ngôi sao. Em làm được!", "grid": ["############", "#,,,,,,~,,,#", "#s..B..~..g#", "#..L...~,,,#", "#..L...~,,,#", "#,,,,,,~,,,#", "#,,,,,,~,,,#", "############"], "dir": 0, "starter": "import player\nplayer.move_forward(2)\nplayer.push()\nplayer.push()\n", "steps": [{"t": "Quay lại (2 lần rẽ trái), đi 2 bước về chỗ cũ, rẽ trái đi xuống nhặt gỗ:", "code": "player.turn_left()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_left()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()"}, {"t": "Rẽ trái hướng sang ngang, đi 3 bước tới bờ suối ở hàng dưới, bắc cầu:", "code": "player.turn_left()\nplayer.move_forward(3)\nplayer.build(\"bridge\")"}, {"t": "Qua cầu 2 bước, rẽ trái đi lên hàng trên, rẽ phải về ngôi sao:", "code": "player.move_forward(2)\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(2)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.push()\nplayer.push()\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_left()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_left()\nplayer.move_forward(3)\nplayer.build(\"bridge\")\nplayer.move_forward(2)\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(2)\n", "goal": {"star": true, "built": 1}, "type": "maze"}, {"ch": 1, "title": "Tưới Ba Khay Rau", "mission": "Lệnh mới: <code>player.water()</code> = tưới nước cho luống rau 🌱 ở ô mình đang đứng. Bình nước của mèo <b>đã đầy sẵn</b> ở cấp này.<br>Nhiệm vụ: đi dọc hàng, đứng lên từng luống rau (ô đất nâu) và tưới đủ <b>3 luống</b>, rồi về ngôi sao.", "grid": ["##########", "#,,,,,,,,#", "#s.W.W.Wg#", "#,,,,,,,,#", "##########"], "dir": 0, "canteen": true, "starter": "import player\nplayer.move_forward(2)\nplayer.water()\n", "steps": [{"t": "Luống đầu đã tưới mẫu. Đi 2 bước, tưới luống thứ hai:", "code": "player.move_forward(2)\nplayer.water()"}, {"t": "Luống cuối, rồi về ngôi sao:", "code": "player.move_forward(2)\nplayer.water()\nplayer.move_forward(1)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.water()\nplayer.move_forward(2)\nplayer.water()\nplayer.move_forward(2)\nplayer.water()\nplayer.move_forward(1)\n", "goal": {"star": true, "watered": 3}, "type": "maze"}, {"ch": 1, "title": "Sửa Code Bằng Dấu #", "mission": "Hôm nay em <b>không viết code mới</b> — chương trình đã viết sẵn nhưng bị <b>lỗi</b>!<br>Bí kíp: dòng nào có dấu <code>#</code> ở đầu sẽ bị máy <b>bỏ qua</b> (gọi là dòng chú thích). Thêm <code>#</code> = tắt một dòng; xóa <code>#</code> = bật lại dòng đó.<br>Đường đúng phải là: đi 5 bước → rẽ phải → đi 2 bước → rẽ phải → đi 5 bước. Hãy bật/tắt các dòng cho khớp. Có <b>4 dòng đang sai</b> trạng thái.", "grid": ["########", "#s.....#", "######.#", "#g.....#", "########"], "dir": 0, "starter": "import player\n#player.move_forward(5)\nplayer.move_forward(2)\nplayer.turn_right()\n#player.move_forward(2)\nplayer.move_forward(5)\nplayer.turn_right()\nplayer.move_forward(5)\n", "steps": [{"t": "Dòng 2 đang bị tắt nhưng lại cần: xóa dấu # ở đầu dòng player.move_forward(5) đầu tiên.", "code": "player.move_forward(5)"}, {"t": "Dòng player.move_forward(2) ngay dưới nó là dòng thừa: thêm dấu # vào đầu để tắt nó.", "code": "#player.move_forward(2)"}, {"t": "Dòng player.move_forward(2) sau lệnh rẽ phải thứ nhất đang bị tắt oan: xóa dấu # của nó.", "code": "player.move_forward(2)"}, {"t": "Dòng player.move_forward(5) ở giữa là dòng thừa: thêm dấu # vào đầu nó. Hai dòng cuối giữ nguyên.", "code": "#player.move_forward(5)"}], "sol": "import player\nplayer.move_forward(5)\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(5)\n", "goal": {"star": true}, "type": "maze"}, {"ch": 1, "title": "Lấy Nước Rồi Tưới 5 Luống", "mission": "Lần này bình nước <b>đang rỗng</b>! Lệnh mới: <code>player.collect(\"water\")</code> — đứng <b>cạnh ô nước</b> và gọi lệnh này để lấy nước vào bình.<br>Nhiệm vụ: lấy nước ở ao ngay cạnh chỗ xuất phát, rồi đi tưới đủ <b>5 luống rau</b> (4 luống ở hàng trên, 1 luống ở hàng dưới) và về ngôi sao.", "grid": ["############", "#~,,,,,,,,,#", "#s..W.W.W.W#", "#,,,,,.W..g#", "#,,,,,,,,,,#", "############"], "dir": 0, "starter": "import player\nplayer.collect(\"water\")\n", "steps": [{"t": "Tưới 4 luống ở hàng trên (đi 3 bước tới luống đầu, sau đó cứ 2 bước 1 luống):", "code": "player.move_forward(3)\nplayer.water()\nplayer.move_forward(2)\nplayer.water()\nplayer.move_forward(2)\nplayer.water()\nplayer.move_forward(2)\nplayer.water()"}, {"t": "Quay lại 3 bước (2 lần rẽ trái), rẽ trái đi xuống luống cuối:", "code": "player.turn_left()\nplayer.turn_left()\nplayer.move_forward(3)\nplayer.turn_left()\nplayer.move_forward(1)\nplayer.water()"}, {"t": "Rẽ trái hướng về ngôi sao, đi 3 bước:", "code": "player.turn_left()\nplayer.move_forward(3)"}], "sol": "import player\nplayer.collect(\"water\")\nplayer.move_forward(3)\nplayer.water()\nplayer.move_forward(2)\nplayer.water()\nplayer.move_forward(2)\nplayer.water()\nplayer.move_forward(2)\nplayer.water()\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(3)\nplayer.turn_left()\nplayer.move_forward(1)\nplayer.water()\nplayer.turn_left()\nplayer.move_forward(3)\n", "goal": {"star": true, "watered": 5}, "type": "maze"}, {"ch": 1, "title": "Mở Một Cửa, Đóng Bốn Cửa", "mission": "Hai lệnh mới đi theo cặp:<br>• <code>player.open()</code>: mở cánh cửa 🚪 ở ngay gần mèo.<br>• <code>player.close()</code>: đóng cánh cửa ở ngay gần (thường là cửa vừa đi qua sau lưng).<br>Chuồng ngựa có 1 cửa đang <b>đóng</b> (màu đậm) chắn đường và 4 cửa đang <b>mở</b> (màu nhạt). Nhiệm vụ: mở cửa đóng để đi qua, và <b>đóng lại cả 4 cửa mở</b> sau khi đi qua chúng, rồi tới ngôi sao.", "grid": ["###############", "#,,,,,,,,,,,,,#", "#s..D.d.d.d.dg#", "#,,,,,,,,,,,,,#", "###############"], "dir": 0, "starter": "import player\nplayer.move_forward(2)\nplayer.open()\n", "steps": [{"t": "Đi qua cửa vừa mở (2 bước), rồi đóng nó lại sau lưng:", "code": "player.move_forward(2)\nplayer.close()"}, {"t": "Đi qua cửa mở thứ nhất và thứ hai, đóng từng cửa sau khi qua:", "code": "player.move_forward(2)\nplayer.close()\nplayer.move_forward(2)\nplayer.close()"}, {"t": "Hai cửa mở còn lại cũng vậy, rồi về ngôi sao:", "code": "player.move_forward(2)\nplayer.close()\nplayer.move_forward(2)\nplayer.close()\nplayer.move_forward(2)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.open()\nplayer.move_forward(2)\nplayer.close()\nplayer.move_forward(2)\nplayer.close()\nplayer.move_forward(2)\nplayer.close()\nplayer.move_forward(2)\nplayer.close()\nplayer.move_forward(2)\n", "goal": {"star": true, "opened": 1, "closed": 4}, "type": "maze"}, {"ch": 1, "title": "Biến Số: Đếm Ván Và Dưa", "mission": "Ý tưởng lớn của chương này: <b>biến</b> — một cái hộp có tên để cất số liệu. Ví dụ <code>planks = 5</code> nghĩa là cất số 5 vào hộp tên <code>planks</code>.<br>Nhiệm vụ: đi nhặt <b>hết</b> ván gỗ 🪵 và dưa 🍈 trên đường, tự đếm số lượng mỗi loại, rồi ghi đúng hai dòng biến ở cuối chương trình: <code>planks = ...</code> và <code>melons = ...</code> (điền số em đếm được).", "grid": ["############", "#s.L.L.LML.#", "########.###", "#g.M.M.L...#", "############"], "dir": 0, "itemNames": {"log": "Ván gỗ", "melon": "Dưa"}, "starter": "import player\nplayer.move_forward(2)\nplayer.collect()\n", "steps": [{"t": "Nhặt nốt ván và quả dưa ở hàng trên (đi thẳng tới cuối hàng):", "code": "player.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)"}, {"t": "Quay lại 2 bước, rẽ trái đi xuống hàng dưới:", "code": "player.turn_left()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_left()\nplayer.move_forward(2)"}, {"t": "Rẽ phải đi ngược về ngôi sao, nhặt nốt 1 ván và 2 quả dưa:", "code": "player.turn_right()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)"}, {"t": "Đếm lại: có 5 ván gỗ và 3 quả dưa. Ghi vào biến:", "code": "planks = 5\nmelons = 3"}], "sol": "import player\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplanks = 5\nmelons = 3\n", "goal": {"star": true, "collect": 8, "vars": {"planks": 5, "melons": 3}}, "type": "maze"}, {"ch": 1, "title": "Đặt Số Trứng Vào Rương", "mission": "Lệnh mới: <code>player.place(x)</code> — đặt giá trị <code>x</code> vào chiếc rương 🧺 ở ô mình đang đứng.<br>Nhiệm vụ nối các kỹ năng lại: nhặt đủ <b>6 quả trứng</b> 🥚 dọc đường → cất số đếm được vào biến <code>eggs</code> → đi tới rương ở cuối hàng dưới → <code>player.place(eggs)</code> để nộp số trứng vào rương.", "grid": ["##########", "#s.E.E.E.#", "########.#", "#C.E.E.Eg#", "##########"], "dir": 0, "starter": "import player\nplayer.move_forward(2)\nplayer.collect()\n", "steps": [{"t": "Nhặt nốt trứng ở hàng trên rồi đi xuống:", "code": "player.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.turn_right()\nplayer.move_forward(2)"}, {"t": "Đi ngược về phía rương, nhặt 3 quả trứng ở hàng dưới:", "code": "player.turn_right()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)"}, {"t": "Đã nhặt 6 quả. Cất vào biến rồi đặt vào rương (mèo đang đứng ngay ô rương):", "code": "eggs = 6\nplayer.place(eggs)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\neggs = 6\nplayer.place(eggs)\n", "goal": {"collect": 6, "vars": {"eggs": 6}, "placed": [6]}, "type": "maze"}, {"ch": 1, "title": "Ba Chiếc Túi, Ba Chiếc Rương", "mission": "Biến cũng cất được <b>chữ</b> (gọi là chuỗi), ví dụ <code>bag1 = \"Bí ngô\"</code>. Chữ phải nằm trong dấu ngoặc kép nhé!<br>Nhiệm vụ: nhặt 3 món đồ có tên — quả <b>bí ngô</b> 🎃, quả <b>dưa</b> 🍈, bắp <b>ngô</b> 🌽. Mỗi món: nhặt bằng lệnh <code>player.collect(\"tên món\")</code>, cất tên vào biến <code>bag1</code> / <code>bag2</code> / <code>bag3</code>, mang xuống chiếc rương ngay bên dưới nó và <code>player.place(biến)</code>. Xong cả 3 thì về ngôi sao.", "grid": ["############", "#s.U..M..N.#", "#..........#", "#..C..C..Cg#", "############"], "dir": 0, "starter": "import player\nplayer.move_forward(2)\nplayer.collect(\"Bí ngô\")\nbag1 = \"Bí ngô\"\n", "steps": [{"t": "Mang bí ngô xuống rương ngay bên dưới (rẽ phải, đi 2 bước) và đặt vào:", "code": "player.turn_right()\nplayer.move_forward(2)\nplayer.place(bag1)"}, {"t": "Quay lên lấy quả dưa: 2 lần rẽ trái, đi 2, rẽ phải, đi 3:", "code": "player.turn_left()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(3)\nplayer.collect(\"Dưa\")\nbag2 = \"Dưa\""}, {"t": "Đặt dưa vào rương thứ hai rồi quay lên:", "code": "player.turn_right()\nplayer.move_forward(2)\nplayer.place(bag2)\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(3)"}, {"t": "Nhặt bắp ngô, cất tên, đặt vào rương thứ ba, về ngôi sao:", "code": "player.collect(\"Ngô\")\nbag3 = \"Ngô\"\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.place(bag3)\nplayer.turn_left()\nplayer.move_forward(1)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.collect(\"Bí ngô\")\nbag1 = \"Bí ngô\"\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.place(bag1)\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(3)\nplayer.collect(\"Dưa\")\nbag2 = \"Dưa\"\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.place(bag2)\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(3)\nplayer.collect(\"Ngô\")\nbag3 = \"Ngô\"\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.place(bag3)\nplayer.turn_left()\nplayer.move_forward(1)\n", "goal": {"star": true, "collect": 3, "vars": {"bag1": "Bí ngô", "bag2": "Dưa", "bag3": "Ngô"}, "placed": ["Bí ngô", "Dưa", "Ngô"]}, "type": "maze"}, {"ch": 2, "title": "Đếm Thú Trong Ba Chuồng", "mission": "Biểu thức cũng bỏ được vào lệnh! <code>player.speak(apples + melons + corns)</code> sẽ nói <b>tổng</b> của ba biến.<br>Nhiệm vụ: đi qua 3 chuồng, nhặt và đếm số con trong mỗi chuồng (chuồng 1: táo 🍎, chuồng 2: dưa 🍈, chuồng 3: ngô 🌽), cất vào biến <code>apples</code>, <code>melons</code>, <code>corns</code>. Tới mỗi dấu X thì <code>speak</code> số của chuồng đó; ở dấu X cuối, nói <b>tổng cả ba</b>.", "grid": ["###############", "#,,,,,,,,,,,,,#", "#s.AAA.X.MM.X.#", "#,,,,,,,,,,,,,#", "#..NNNN...X..g#", "###############"], "dir": 0, "starter": "import player\nplayer.move_forward(2)\nplayer.collect()\n", "steps": [{"t": "Nhặt 3 quả táo ở chuồng 1, cất số vào biến, đi 2 bước tới dấu X và nói:", "code": "player.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\napples = 3\nplayer.move_forward(2)\nplayer.speak(apples)"}, {"t": "Nhặt 2 quả dưa ở chuồng 2, cất biến, tới dấu X và nói:", "code": "player.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nmelons = 2\nplayer.move_forward(2)\nplayer.speak(melons)"}, {"t": "Xuống hàng dưới, đi ngược về phía tây nhặt 4 bắp ngô:", "code": "player.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(6)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\ncorns = 4"}, {"t": "Quay lại dấu X cuối (2 lần rẽ trái, đi 7 bước), nói số ngô rồi nói tổng:", "code": "player.turn_left()\nplayer.turn_left()\nplayer.move_forward(7)\nplayer.speak(corns)\nplayer.speak(apples + melons + corns)\nplayer.move_forward(3)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\napples = 3\nplayer.move_forward(2)\nplayer.speak(apples)\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nmelons = 2\nplayer.move_forward(2)\nplayer.speak(melons)\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(6)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\ncorns = 4\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(7)\nplayer.speak(corns)\nplayer.speak(apples + melons + corns)\nplayer.move_forward(3)\n", "goal": {"star": true, "collect": 9, "speaks": ["3", "2", "4", "9"], "vars": {"apples": 3, "melons": 2, "corns": 4}}, "type": "maze"}, {"ch": 2, "title": "Phép Tính Với Trứng", "mission": "Thêm phép trừ, phép nhân và hai lối viết tắt:<br>• <code>eggs1 -= 1</code> = giảm eggs1 đi 1. • <code>eggs2 *= 2</code> = gấp đôi eggs2.<br>Nhiệm vụ: nhặt 3 cụm trứng, đếm vào <code>eggs1</code> (cụm đầu), <code>eggs2</code> (cụm hai), <code>bad</code> (cụm cuối là trứng hỏng). Tới dấu X thứ nhất: nói <code>eggs1 + eggs2 - bad</code> (tổng trừ trứng hỏng). Sau đó giảm eggs1 đi 1, gấp đôi eggs2, tới dấu X thứ hai nói lại tổng mới <code>eggs1 + eggs2</code>.", "grid": ["#################", "#,,,,,,,,,,,,,,,#", "#s.EEEEE.EEE.EE.#", "#,,,,,,,,,,,,,,,#", "#..X..........Xg#", "#################"], "dir": 0, "starter": "import player\nplayer.move_forward(2)\nplayer.collect()\n", "steps": [{"t": "Nhặt cụm 1 (5 quả, các ô liên tiếp):", "code": "player.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\neggs1 = 5"}, {"t": "Nhặt cụm 2 (3 quả) và cụm 3 (2 quả trứng hỏng):", "code": "player.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\neggs2 = 3\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nbad = 2"}, {"t": "Xuống dấu X thứ nhất (rẽ phải, đi 2), nói tổng trừ trứng hỏng:", "code": "player.turn_right()\nplayer.move_forward(2)\nplayer.speak(eggs1 + eggs2 - bad)"}, {"t": "Sửa hai biến, đi ngược về dấu X thứ hai, nói tổng mới, rồi về ngôi sao:", "code": "eggs1 -= 1\neggs2 *= 2\nplayer.turn_right()\nplayer.move_forward(11)\nplayer.speak(eggs1 + eggs2)\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(12)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\neggs1 = 5\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\neggs2 = 3\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nbad = 2\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.speak(eggs1 + eggs2 - bad)\neggs1 -= 1\neggs2 *= 2\nplayer.turn_right()\nplayer.move_forward(11)\nplayer.speak(eggs1 + eggs2)\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(12)\n", "goal": {"star": true, "collect": 10, "speaks": ["6", "10"], "vars": {"eggs1": 4, "eggs2": 6, "bad": 2}}, "type": "maze"}, {"ch": 2, "title": "Câu Nói Lặp Và Định Dạng", "mission": "Hai mánh mới với chữ:<br>• Nhân chữ: <code>\"Meo\" * 4</code> cho ra \"MeoMeoMeoMeo\".<br>• Chèn số vào câu: <code>\"Chuồng 1 có %d con gà\" % coop1</code> — dấu <code>%d</code> là chỗ trống để điền số của biến vào.<br>Nhiệm vụ: ở dấu X đầu tiên, nói \"Meo\" nhân 4. Nhặt gà con ở chuồng 1 (3 con) rồi ở dấu X nói câu có %d; chuồng 2 (4 con) cũng vậy.", "grid": ["#############", "#,,,,,,,,,,,#", "#sX.EEE.X...#", "#,,,,,,,,,,,#", "#..EEEE..X.g#", "#############"], "dir": 0, "itemNames": {"egg": "Gà con"}, "starter": "import player\nplayer.move_forward(1)\nplayer.speak(\"Meo\" * 4)\n", "steps": [{"t": "Đi tiếp, nhặt 3 gà con ở chuồng 1, cất biến, tới dấu X và nói câu có %d:", "code": "player.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\ncoop1 = 3\nplayer.move_forward(2)\nplayer.speak(\"Chuồng 1 có %d con gà\" % coop1)"}, {"t": "Xuống hàng dưới, đi ngược về phía tây nhặt 4 gà con ở chuồng 2:", "code": "player.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\ncoop2 = 4"}, {"t": "Quay lại dấu X (2 lần rẽ trái, đi 6 bước), nói câu chuồng 2, rồi về ngôi sao:", "code": "player.turn_left()\nplayer.turn_left()\nplayer.move_forward(6)\nplayer.speak(\"Chuồng 2 có %d con gà\" % coop2)\nplayer.move_forward(2)"}], "sol": "import player\nplayer.move_forward(1)\nplayer.speak(\"Meo\" * 4)\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\ncoop1 = 3\nplayer.move_forward(2)\nplayer.speak(\"Chuồng 1 có %d con gà\" % coop1)\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\ncoop2 = 4\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(6)\nplayer.speak(\"Chuồng 2 có %d con gà\" % coop2)\nplayer.move_forward(2)\n", "goal": {"star": true, "collect": 7, "speaks": ["MeoMeoMeoMeo", "Chuồng 1 có 3 con gà", "Chuồng 2 có 4 con gà"], "vars": {"coop1": 3, "coop2": 4}}, "type": "maze"}, {"ch": 2, "title": "Hằng Số: Chia Đều Rổ Trứng", "mission": "Cấp này trò chơi <b>cho sẵn một hằng số</b>: biến <code>egg_basket</code> đã có sẵn trong code (xem khung \"Số liệu trò chơi cho sẵn\" ở trên). Em không cần tạo nó, chỉ việc dùng.<br>Nhiệm vụ: chia đều rổ trứng vào 2 túi: <code>bag1 = egg_basket / 2</code> và <code>bag2 = egg_basket / 2</code> (dấu <code>/</code> là phép chia). Mang túi 1 đặt vào rương thứ nhất, túi 2 vào rương thứ hai, rồi tới dấu X nói hai câu có <code>%d</code>: mỗi túi mấy quả, và tổng cộng mấy quả.<br><i>Cấp này không có ngôi sao — làm xong việc ở dấu X là qua!</i>", "grid": ["###########", "#,,,,,,,,,#", "#s..C..C.X#", "#,,,,,,,,,#", "###########"], "dir": 0, "consts": {"egg_basket": 12}, "starter": "import player\nbag1 = egg_basket / 2\nbag2 = egg_basket / 2\n", "steps": [{"t": "Đi 3 bước tới rương thứ nhất, đặt túi 1 vào:", "code": "player.move_forward(3)\nplayer.place(bag1)"}, {"t": "Đi 3 bước tới rương thứ hai, đặt túi 2 vào:", "code": "player.move_forward(3)\nplayer.place(bag2)"}, {"t": "Đi 2 bước tới dấu X, nói hai câu (nhớ dùng %d và % để chèn số):", "code": "player.move_forward(2)\nplayer.speak(\"Mỗi túi có %d quả trứng\" % bag1)\nplayer.speak(\"Tổng cộng có %d quả trứng\" % (bag1 + bag2))"}], "sol": "import player\nbag1 = egg_basket / 2\nbag2 = egg_basket / 2\nplayer.move_forward(3)\nplayer.place(bag1)\nplayer.move_forward(3)\nplayer.place(bag2)\nplayer.move_forward(2)\nplayer.speak(\"Mỗi túi có %d quả trứng\" % bag1)\nplayer.speak(\"Tổng cộng có %d quả trứng\" % (bag1 + bag2))\n", "goal": {"placed": [6, 6], "speaks": ["Mỗi túi có 6 quả trứng", "Tổng cộng có 12 quả trứng"]}, "type": "maze"}, {"ch": 3, "title": "Vòng While: Nhặt Trứng Trong 6 Dòng", "mission": "Vòng lặp <code>while</code> = \"lặp lại <b>trong khi</b> điều kiện còn đúng\". Mẫu chuẩn với biến đếm:<br><code>count = 0</code> → <code>while count &lt; 4:</code> → các lệnh thụt lề → <code>count += 1</code>.<br>⚠️ Quên <code>count += 1</code> là vòng lặp chạy mãi không dừng!<br>Nhiệm vụ: nhặt 4 quả trứng cách đều nhau và về ngôi sao — trong tối đa <b>6 dòng lệnh</b>. Viết dài hơn là phải làm lại đó!", "grid": ["#############", "#,,,,,,,,,,,#", "#s.E.E.E.E.g#", "#,,,,,,,,,,,#", "#############"], "dir": 0, "starter": "import player\ncount = 0\nwhile count < 4:\n    ", "steps": [{"t": "Thân vòng lặp (thụt lề 4 dấu cách): đi 2 bước, nhặt trứng, tăng biến đếm:", "code": "    player.move_forward(2)\n    player.collect()\n    count += 1"}, {"t": "Sau vòng lặp, đi nốt 2 bước về ngôi sao (đây là dòng thứ 6 — vừa đủ!):", "code": "player.move_forward(2)"}], "sol": "import player\ncount = 0\nwhile count < 4:\n    player.move_forward(2)\n    player.collect()\n    count += 1\nplayer.move_forward(2)\n", "goal": {"star": true, "collect": 4, "maxLines": 6}, "type": "maze"}, {"ch": 3, "title": "Vòng For: Qua Hàng Rào", "mission": "Vòng lặp <code>for</code> = lặp đúng <b>số lần biết trước</b>: <code>for x in range(4):</code> nghĩa là lặp 4 lần.<br>Nhiệm vụ: khu vườn có 4 \"bậc thang\" giống hệt nhau: đi ngang 2 bước, rẽ phải, đi xuống 1 bước, rẽ trái. Viết 4 lệnh đó <b>một lần</b> trong vòng for, mèo sẽ tự leo hết cầu thang tới ngôi sao.", "grid": ["###########", "#s.......##", "#.........#", "#..#......#", "#.........#", "#.....#..g#", "###########"], "dir": 0, "starter": "import player\nfor x in range(4):\n    player.move_forward(2)\n    ", "steps": [{"t": "Ba lệnh còn lại của một bậc thang (nhớ thụt lề thẳng hàng):", "code": "    player.turn_right()\n    player.move_forward(1)\n    player.turn_left()"}], "sol": "import player\nfor x in range(4):\n    player.move_forward(2)\n    player.turn_right()\n    player.move_forward(1)\n    player.turn_left()\n", "goal": {"star": true}, "type": "maze"}, {"ch": 3, "title": "Tưới Ruộng Bằng Vòng Lặp", "mission": "Bài luyện tập: tưới <b>16 luống rau</b> ở 2 hàng. Tưới tay từng luống sẽ rất dài — hãy bọc cặp lệnh \"đi 1 bước + tưới\" vào vòng lặp (dùng <code>for</code> hay <code>while</code> đều được, miễn là đúng).<br>Đừng quên <code>player.collect(\"water\")</code> lấy nước ở ao ngay cạnh chỗ xuất phát trước!", "grid": ["############", "#s~........#", "#.WWWWWWWW.#", "#..........#", "#.WWWWWWWW.#", "#..........#", "#.g........#", "############"], "dir": 0, "starter": "import player\nplayer.collect(\"water\")\n", "steps": [{"t": "Xuống hàng rau thứ nhất: rẽ phải, đi 1, rẽ trái. Rồi lặp \"đi 1 bước + tưới\" 8 lần:", "code": "player.turn_right()\nplayer.move_forward(1)\nplayer.turn_left()\nfor i in range(8):\n    player.move_forward(1)\n    player.water()"}, {"t": "Sang hàng rau thứ hai: rẽ phải, đi 2, rẽ phải. Mèo đang đứng ngay luống đầu của hàng này: tưới nó trước, rồi lặp \"đi + tưới\" 7 lần:", "code": "player.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.water()\nfor i in range(7):\n    player.move_forward(1)\n    player.water()"}, {"t": "Rẽ trái, đi xuống 2 bước về ngôi sao:", "code": "player.turn_left()\nplayer.move_forward(2)"}], "sol": "import player\nplayer.collect(\"water\")\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.turn_left()\nfor i in range(8):\n    player.move_forward(1)\n    player.water()\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.water()\nfor i in range(7):\n    player.move_forward(1)\n    player.water()\nplayer.turn_left()\nplayer.move_forward(2)\n", "goal": {"star": true, "watered": 16}, "type": "maze"}, {"ch": 3, "title": "Mỗi Vòng Đi Xa Hơn — Dưới 4 Dòng", "mission": "Mánh hay nhất của vòng <code>for</code>: biến vòng lặp <code>x</code> <b>dùng được như số liệu</b>! <code>player.move_forward(x + 1)</code> — vòng 1 đi 1 bước, vòng 2 đi 2 bước, vòng 3 đi 3 bước...<br>4 hạt thóc nằm cách nhau đúng theo quy luật đó. Nhiệm vụ: nhặt cả 4 hạt trong <b>dưới 4 dòng lệnh</b> (tối đa 3 dòng).", "grid": ["###############", "#,,,,,,,,,,,,,#", "#sE.E..E...Eg.#", "#,,,,,,,,,,,,,#", "###############"], "dir": 0, "starter": "import player\nfor x in range(4):\n    ", "steps": [{"t": "Thân vòng lặp chỉ 2 dòng: đi theo x + 1 rồi nhặt:", "code": "    player.move_forward(x + 1)\n    player.collect()"}], "sol": "import player\nfor x in range(4):\n    player.move_forward(x + 1)\n    player.collect()\n", "goal": {"collect": 4, "maxLines": 3}, "type": "maze"}, {"ch": 4, "title": "Danh Sách Số: Ba Màu Trứng", "mission": "Ý tưởng lớn: <b>danh sách</b> — một biến cất được nhiều giá trị theo thứ tự. Tạo danh sách rỗng bằng <code>eggs = []</code>, thêm phần tử bằng <code>eggs.append(số)</code>.<br>Nhiệm vụ: nhặt 3 cụm trứng — trắng 🥚 (3 quả), đỏ 🍓 (2 quả), xanh 🍈 (4 quả) — đếm vào 3 biến <code>white</code>, <code>red</code>, <code>green</code>, rồi tạo danh sách <code>eggs</code>, append 3 số đếm vào theo thứ tự đó, và <code>player.place(eggs)</code> vào rương.", "grid": ["#############", "#s.EEE..RR..#", "#...........#", "#..MMMM...C.#", "#...........#", "#############"], "dir": 0, "starter": "import player\nplayer.move_forward(2)\nplayer.collect()\n", "steps": [{"t": "Nhặt nốt trứng trắng và 2 quả đỏ ở hàng trên:", "code": "player.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nwhite = 3\nplayer.move_forward(3)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nred = 2"}, {"t": "Xuống hàng dưới, rẽ phải đi ngược về phía tây nhặt 4 quả xanh:", "code": "player.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(3)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\ngreen = 4"}, {"t": "Tạo danh sách, append 3 số đếm, quay lại phía rương (2 lần rẽ trái, đi 7 bước) và đặt vào:", "code": "eggs = []\neggs.append(white)\neggs.append(red)\neggs.append(green)\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(7)\nplayer.place(eggs)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nwhite = 3\nplayer.move_forward(3)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nred = 2\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(3)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\ngreen = 4\neggs = []\neggs.append(white)\neggs.append(red)\neggs.append(green)\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(7)\nplayer.place(eggs)\n", "goal": {"collect": 9, "vars": {"white": 3, "red": 2, "green": 4}, "placed": [[3, 2, 4]]}, "type": "maze"}, {"ch": 4, "title": "Trộn Hai Danh Sách", "mission": "Hai danh sách nối được bằng dấu <code>+</code>: <code>mixture = liquids + vegetables</code>. Lệnh mới: <code>player.combine(danh_sách)</code> = đổ danh sách vào hũ trộn chung.<br>Nhiệm vụ: nhặt quả bí ngô và bắp ngô trên đường. Tới dấu X: tạo <code>liquids = [\"Nước\", \"Sữa\"]</code> và <code>vegetables = [\"Bí ngô\", \"Ngô\"]</code>, nối thành <code>mixture</code> rồi <code>player.combine(mixture)</code>.", "grid": ["##########", "#,,,,,,,,#", "#s.U..N.X#", "#,,,,,,,,#", "##########"], "dir": 0, "starter": "import player\nplayer.move_forward(2)\nplayer.collect(\"Bí ngô\")\n", "steps": [{"t": "Nhặt bắp ngô rồi đi tới dấu X:", "code": "player.move_forward(3)\nplayer.collect(\"Ngô\")\nplayer.move_forward(2)"}, {"t": "Tạo hai danh sách, nối lại và trộn:", "code": "liquids = [\"Nước\", \"Sữa\"]\nvegetables = [\"Bí ngô\", \"Ngô\"]\nmixture = liquids + vegetables\nplayer.combine(mixture)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.collect(\"Bí ngô\")\nplayer.move_forward(3)\nplayer.collect(\"Ngô\")\nplayer.move_forward(2)\nliquids = [\"Nước\", \"Sữa\"]\nvegetables = [\"Bí ngô\", \"Ngô\"]\nmixture = liquids + vegetables\nplayer.combine(mixture)\n", "goal": {"collect": 2, "combined": ["Nước", "Sữa", "Bí ngô", "Ngô"]}, "type": "maze"}, {"ch": 4, "title": "Danh Sách Tên: Gọi Lợn Con", "mission": "Danh sách cũng cất được <b>chữ</b>, và vòng <code>for</code> duyệt thẳng qua danh sách: <code>for x in names:</code> — mỗi vòng, <code>x</code> là một cái tên.<br>Nhiệm vụ: nhặt 2 quả táo làm thức ăn, đặt mỗi quả vào một khay ăn 🧺 (<code>player.place(\"Táo\")</code>). Sau đó tạo danh sách tên 4 chú lợn <code>names = [\"Bụp\", \"Mập\", \"Út\", \"Béo\"]</code> và dùng vòng for gọi từng chú: <code>player.speak(\"Lại đây nào, %s!\" % x)</code> — <code>%s</code> là chỗ trống dành cho chữ.", "grid": ["############", "#s.A...A...#", "#..C...C...#", "#..........#", "#....XXXX..#", "############"], "dir": 0, "starter": "import player\nplayer.move_forward(2)\nplayer.collect()\n", "steps": [{"t": "Đặt quả táo thứ nhất vào khay ăn ngay bên dưới:", "code": "player.turn_right()\nplayer.move_forward(1)\nplayer.place(\"Táo\")"}, {"t": "Lên lấy quả táo thứ hai và đặt vào khay thứ hai:", "code": "player.turn_left()\nplayer.turn_left()\nplayer.move_forward(1)\nplayer.turn_right()\nplayer.move_forward(4)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.place(\"Táo\")"}, {"t": "Xuống hàng dấu X, tạo danh sách tên và gọi từng chú lợn:", "code": "player.move_forward(2)\nnames = [\"Bụp\", \"Mập\", \"Út\", \"Béo\"]\nfor x in names:\n    player.speak(\"Lại đây nào, %s!\" % x)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.place(\"Táo\")\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(1)\nplayer.turn_right()\nplayer.move_forward(4)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.place(\"Táo\")\nplayer.move_forward(2)\nnames = [\"Bụp\", \"Mập\", \"Út\", \"Béo\"]\nfor x in names:\n    player.speak(\"Lại đây nào, %s!\" % x)\n", "goal": {"collect": 2, "placed": ["Táo", "Táo"], "speaks": ["Lại đây nào, Bụp!", "Lại đây nào, Mập!", "Lại đây nào, Út!", "Lại đây nào, Béo!"]}, "type": "maze"}, {"ch": 4, "title": "Trộn Danh Sách Chữ", "mission": "Luyện lại bài trộn danh sách, lần này thêm một bước: <b>lấy nước</b> trước.<br>Nhiệm vụ: <code>player.collect(\"water\")</code> ở ao cạnh chỗ xuất phát → nhặt quả táo và quả dâu dọc đường → tới dấu X tạo <code>base = [\"Nước\"]</code>, <code>fruits = [\"Táo\", \"Dâu\"]</code>, nối thành <code>mixture</code> và <code>player.combine(mixture)</code>.", "grid": ["###########", "#~,,,,,,,,#", "#s..A..R.X#", "#,,,,,,,,,#", "###########"], "dir": 0, "starter": "import player\nplayer.collect(\"water\")\n", "steps": [{"t": "Nhặt quả táo và quả dâu:", "code": "player.move_forward(3)\nplayer.collect()\nplayer.move_forward(3)\nplayer.collect()\nplayer.move_forward(2)"}, {"t": "Tạo hai danh sách chữ, nối và trộn:", "code": "base = [\"Nước\"]\nfruits = [\"Táo\", \"Dâu\"]\nmixture = base + fruits\nplayer.combine(mixture)"}], "sol": "import player\nplayer.collect(\"water\")\nplayer.move_forward(3)\nplayer.collect()\nplayer.move_forward(3)\nplayer.collect()\nplayer.move_forward(2)\nbase = [\"Nước\"]\nfruits = [\"Táo\", \"Dâu\"]\nmixture = base + fruits\nplayer.combine(mixture)\n", "goal": {"collect": 2, "combined": ["Nước", "Táo", "Dâu"]}, "type": "maze"}, {"ch": 4, "title": "Đọc Rổ Bằng Số Thứ Tự", "mission": "Trò chơi cho sẵn <b>hai danh sách song song</b> (xem khung số liệu ở trên): <code>basket_items</code> ghi tên các ngăn, <code>basket_counts</code> ghi số lượng tương ứng. Lấy phần tử bằng số thứ tự: <code>basket_items[0]</code> là phần tử <b>đầu tiên</b> (đếm từ 0!).<br>Nhiệm vụ: đứng ở dấu X, dùng vòng <code>while</code> với biến <code>i</code> chạy 0→3, mỗi vòng nói câu <code>\"Ngăn %d: %s có %d\" % (i, basket_items[i], basket_counts[i])</code>. Sau đó đi tới 2 chiếc rương, đặt <code>basket_counts[0]</code> vào rương đầu và <code>basket_counts[2]</code> vào rương sau.", "grid": ["############", "#,,,,,,,,,,#", "#s.X...C.C.#", "#,,,,,,,,,,#", "############"], "dir": 0, "consts": {"basket_items": ["Trứng", "Táo", "Dâu", "Ngô"], "basket_counts": [3, 2, 4, 1]}, "starter": "import player\nplayer.move_forward(2)\ni = 0\n", "steps": [{"t": "Vòng while đọc từng ngăn (nhớ tăng i):", "code": "while i < 4:\n    player.speak(\"Ngăn %d: %s có %d\" % (i, basket_items[i], basket_counts[i]))\n    i += 1"}, {"t": "Đi tới hai rương và đặt số lượng theo số thứ tự:", "code": "player.move_forward(4)\nplayer.place(basket_counts[0])\nplayer.move_forward(2)\nplayer.place(basket_counts[2])"}], "sol": "import player\nplayer.move_forward(2)\ni = 0\nwhile i < 4:\n    player.speak(\"Ngăn %d: %s có %d\" % (i, basket_items[i], basket_counts[i]))\n    i += 1\nplayer.move_forward(4)\nplayer.place(basket_counts[0])\nplayer.move_forward(2)\nplayer.place(basket_counts[2])\n", "goal": {"speaks": ["Ngăn 0: Trứng có 3", "Ngăn 1: Táo có 2", "Ngăn 2: Dâu có 4", "Ngăn 3: Ngô có 1"], "placed": [3, 4]}, "type": "maze"}, {"ch": 4, "title": "Điền Số Trứng Vào Bảng", "mission": "Trò chơi cho sẵn hai bảng đếm trứng đã điền toàn số 0: <code>red_eggs</code> và <code>white_eggs</code> (mỗi bảng 3 ô cho 3 con gà). Ghi số vào một ô bằng lệnh gán theo số thứ tự: <code>red_eggs[0] = 2</code>.<br>Nhiệm vụ: đi qua 3 lồng ấp (dấu X). Số trứng thật ghi ngay đây — lồng 1: <b>2 đỏ, 1 trắng</b>; lồng 2: <b>1 đỏ, 2 trắng</b>; lồng 3: <b>3 đỏ, 2 trắng</b>. Điền đúng vào hai bảng, rồi dùng vòng <code>for i in range(3):</code> báo cáo từng con gà: <code>\"Gà %d: %d trứng đỏ, %d trứng trắng\" % (i, red_eggs[i], white_eggs[i])</code>.", "grid": ["###########", "#,,,,,,,,,#", "#s.X..X..X#", "#,,,,,,,,,#", "###########"], "dir": 0, "consts": {"red_eggs": [0, 0, 0], "white_eggs": [0, 0, 0]}, "starter": "import player\nplayer.move_forward(2)\n", "steps": [{"t": "Điền số của lồng 1 (ô số 0):", "code": "red_eggs[0] = 2\nwhite_eggs[0] = 1"}, {"t": "Đi tới lồng 2 và lồng 3, điền tiếp:", "code": "player.move_forward(3)\nred_eggs[1] = 1\nwhite_eggs[1] = 2\nplayer.move_forward(3)\nred_eggs[2] = 3\nwhite_eggs[2] = 2"}, {"t": "Báo cáo cả 3 con gà bằng vòng for:", "code": "for i in range(3):\n    player.speak(\"Gà %d: %d trứng đỏ, %d trứng trắng\" % (i, red_eggs[i], white_eggs[i]))"}], "sol": "import player\nplayer.move_forward(2)\nred_eggs[0] = 2\nwhite_eggs[0] = 1\nplayer.move_forward(3)\nred_eggs[1] = 1\nwhite_eggs[1] = 2\nplayer.move_forward(3)\nred_eggs[2] = 3\nwhite_eggs[2] = 2\nfor i in range(3):\n    player.speak(\"Gà %d: %d trứng đỏ, %d trứng trắng\" % (i, red_eggs[i], white_eggs[i]))\n", "goal": {"vars": {"red_eggs": [2, 1, 3], "white_eggs": [1, 2, 2]}, "speaks": ["Gà 0: 2 trứng đỏ, 1 trứng trắng", "Gà 1: 1 trứng đỏ, 2 trứng trắng", "Gà 2: 3 trứng đỏ, 2 trứng trắng"]}, "type": "maze"}, {"ch": 5, "title": "Đúng Hay Sai?", "mission": "Lệnh rẽ nhánh: <code>if điều_kiện:</code> chạy khi điều kiện <b>đúng</b>, <code>else:</code> chạy khi <b>sai</b>. So sánh bằng <code>==</code> (bằng), <code>!=</code> (khác), <code>&gt;</code> (lớn hơn).<br>Nhiệm vụ: nhặt táo (3), dưa (3), ngô (5) rồi tạo <code>basket = [3, 3, 5]</code>. Ở 3 dấu X, lần lượt kiểm tra: <code>basket[0] == basket[1]</code> thì nói \"Bằng nhau\" (sai thì \"Khác nhau\"); <code>basket[2] &gt; basket[0]</code> thì nói \"Nhiều hơn\" (sai: \"Ít hơn\"); <code>basket != [3, 3, 4]</code> thì nói \"Chưa khớp\" (sai: \"Khớp hết\").", "grid": ["#############", "#s.AAA..MMM.#", "#...........#", "#..NNNNN..X.#", "#..X.....X..#", "#############"], "dir": 0, "starter": "import player\nplayer.move_forward(2)\nplayer.collect()\n", "steps": [{"t": "Nhặt hết táo và dưa ở hàng trên:", "code": "player.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(3)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()"}, {"t": "Xuống dấu X thứ nhất (rẽ phải, đi 2), tạo danh sách và kiểm tra câu 1:", "code": "player.turn_right()\nplayer.move_forward(2)\nbasket = [3, 3, 5]\nif basket[0] == basket[1]:\n    player.speak(\"Bằng nhau\")\nelse:\n    player.speak(\"Khác nhau\")"}, {"t": "Đi ngược về phía tây nhặt 5 bắp ngô, xuống dấu X thứ hai, kiểm tra câu 2:", "code": "player.turn_right()\nplayer.move_forward(3)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_left()\nplayer.move_forward(1)\nif basket[2] > basket[0]:\n    player.speak(\"Nhiều hơn\")\nelse:\n    player.speak(\"Ít hơn\")"}, {"t": "Sang dấu X cuối, kiểm tra câu 3:", "code": "player.turn_left()\nplayer.move_forward(6)\nif basket != [3, 3, 4]:\n    player.speak(\"Chưa khớp\")\nelse:\n    player.speak(\"Khớp hết\")"}], "sol": "import player\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(3)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(2)\nbasket = [3, 3, 5]\nif basket[0] == basket[1]:\n    player.speak(\"Bằng nhau\")\nelse:\n    player.speak(\"Khác nhau\")\nplayer.turn_right()\nplayer.move_forward(3)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_left()\nplayer.move_forward(1)\nif basket[2] > basket[0]:\n    player.speak(\"Nhiều hơn\")\nelse:\n    player.speak(\"Ít hơn\")\nplayer.turn_left()\nplayer.move_forward(6)\nif basket != [3, 3, 4]:\n    player.speak(\"Chưa khớp\")\nelse:\n    player.speak(\"Khớp hết\")\n", "goal": {"collect": 11, "speaks": ["Bằng nhau", "Nhiều hơn", "Chưa khớp"]}, "type": "maze"}, {"ch": 5, "title": "Chỉ Trộn Khi Đủ Nguyên Liệu", "mission": "Phép kiểm tra \"có trong danh sách không\": <code>\"Nho\" in stash</code>. Ghép điều kiện bằng <code>and</code> (cả hai cùng đúng) và <code>or</code> (một trong hai đúng).<br>Nhiệm vụ: lấy nước và nhặt quả nho, cất vào danh sách <code>stash</code>. Ở dấu X thứ nhất: <b>nếu</b> có cả \"Nho\" và \"Nước\" trong stash thì mới <code>player.combine([\"Nước\", \"Nho\"])</code> làm nước nho. Ở dấu X thứ hai: nếu có \"Dâu\" và \"Sữa\" thì trộn sữa dâu — em thử đoán xem lần này có trộn được không nhé!", "grid": ["###########", "#~,,,,,,,,#", "#s..R..X.X#", "#,,,,,,,,,#", "###########"], "dir": 0, "itemNames": {"berry": "Nho"}, "starter": "import player\nplayer.collect(\"water\")\nstash = [\"Nước\"]\n", "steps": [{"t": "Nhặt quả nho và thêm vào stash:", "code": "player.move_forward(3)\nplayer.collect(\"Nho\")\nstash.append(\"Nho\")"}, {"t": "Tới dấu X thứ nhất, kiểm tra đủ nguyên liệu mới trộn:", "code": "player.move_forward(3)\nif \"Nho\" in stash and \"Nước\" in stash:\n    player.combine([\"Nước\", \"Nho\"])"}, {"t": "Tới dấu X thứ hai, kiểm tra món sữa dâu:", "code": "player.move_forward(2)\nif \"Dâu\" in stash and \"Sữa\" in stash:\n    player.combine([\"Sữa\", \"Dâu\"])"}], "sol": "import player\nplayer.collect(\"water\")\nstash = [\"Nước\"]\nplayer.move_forward(3)\nplayer.collect(\"Nho\")\nstash.append(\"Nho\")\nplayer.move_forward(3)\nif \"Nho\" in stash and \"Nước\" in stash:\n    player.combine([\"Nước\", \"Nho\"])\nplayer.move_forward(2)\nif \"Dâu\" in stash and \"Sữa\" in stash:\n    player.combine([\"Sữa\", \"Dâu\"])\n", "goal": {"collect": 1, "combined": ["Nước", "Nho"]}, "type": "maze"}, {"ch": 5, "title": "Chỉ Nhặt Cái Có Thật", "mission": "Trò chơi cho sẵn danh sách <code>slots</code> ghi 4 ô liên tiếp có gì (ô trống ghi là <code>\"\"</code>). Kết hợp vòng lặp + điều kiện + số thứ tự:<br><code>for x in range(4):</code> → đi 2 bước → <code>if slots[x] != \"\":</code> mới nhặt <code>player.collect(slots[x])</code> và <code>found.append(slots[x])</code>.<br>Cuối cùng, dùng <code>len(found)</code> (độ dài danh sách): nếu nhặt được đúng 3 món thì <code>player.combine(found)</code>.", "grid": ["############", "#,,,,,,,,,,#", "#s.A.X.N.M.#", "#,,,,,,,,,,#", "############"], "dir": 0, "consts": {"slots": ["Táo", "", "Ngô", "Dưa"]}, "starter": "import player\nfound = []\n", "steps": [{"t": "Vòng lặp đi qua 4 ô, chỉ nhặt khi ô có đồ:", "code": "for x in range(4):\n    player.move_forward(2)\n    if slots[x] != \"\":\n        player.collect(slots[x])\n        found.append(slots[x])"}, {"t": "Kiểm tra số món nhặt được rồi trộn:", "code": "if len(found) == 3:\n    player.combine(found)"}], "sol": "import player\nfound = []\nfor x in range(4):\n    player.move_forward(2)\n    if slots[x] != \"\":\n        player.collect(slots[x])\n        found.append(slots[x])\nif len(found) == 3:\n    player.combine(found)\n", "goal": {"collect": 3, "combined": ["Táo", "Ngô", "Dưa"]}, "type": "maze"}, {"ch": 5, "title": "Nhặt Đúng 10 Cọng Rơm", "mission": "Hai lệnh điều khiển vòng lặp:<br>• <code>while True:</code> lặp vô hạn — dùng <code>break</code> để <b>thoát</b> khi đã đủ.<br>• <code>continue</code>: <b>bỏ qua</b> phần còn lại của vòng này, nhảy sang vòng sau.<br>Nhiệm vụ: nhặt đúng <b>10 cọng rơm</b> 🪵 bằng vòng while True + break. Sau đó chia đôi: <code>half = count / 2</code>, dùng vòng for 3 vòng đặt <code>half</code> vào 2 chiếc rương — vòng giữa là ô trống nên dùng <code>continue</code> để bỏ qua việc đặt.", "grid": ["####################", "#,,,,,,,,,,,,,,,,,,#", "#sLLLLLLLLLL.C...C.#", "#,,,,,,,,,,,,,,,,,,#", "####################"], "dir": 0, "itemNames": {"log": "Cọng rơm"}, "starter": "import player\ncount = 0\nwhile True:\n    ", "steps": [{"t": "Thân vòng lặp: đi, nhặt, đếm — đủ 10 thì break:", "code": "    player.move_forward(1)\n    player.collect()\n    count += 1\n    if count == 10:\n        break"}, {"t": "Chia đôi số rơm:", "code": "half = count / 2"}, {"t": "Vòng for đặt rơm vào 2 rương, bỏ qua ô trống ở giữa bằng continue:", "code": "for x in range(3):\n    player.move_forward(2)\n    if x == 1:\n        continue\n    player.place(half)"}], "sol": "import player\ncount = 0\nwhile True:\n    player.move_forward(1)\n    player.collect()\n    count += 1\n    if count == 10:\n        break\nhalf = count / 2\nfor x in range(3):\n    player.move_forward(2)\n    if x == 1:\n        continue\n    player.place(half)\n", "goal": {"collect": 10, "placed": [5, 5], "vars": {"count": 10, "half": 5}}, "type": "maze"}, {"ch": 5, "title": "Dọn Ba Lối Đi Trong 12 Dòng", "mission": "Bài khó: một hành lang dài có <b>3 đám cỏ dại</b> 🪵 — đám đầu 5 cọng, hai đám sau mỗi đám 9 cọng. Phải dọn sạch và về ngôi sao trong tối đa <b>12 dòng lệnh</b>!<br>Mẫu giải: vòng <code>for x in range(3):</code> ở ngoài; bên trong dùng <code>if x == 0:</code> chọn số bước là 5, <code>else:</code> chọn 9; rồi một vòng for con nhặt theo số bước đó; cuối mỗi vòng đi tiếp 3 bước qua đoạn trống.", "grid": ["####################################", "#,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,#", "#sLLLLL...LLLLLLLLL...LLLLLLLLL...g#", "#,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,#", "####################################"], "dir": 0, "itemNames": {"log": "Cỏ dại"}, "starter": "import player\nfor x in range(3):\n    ", "steps": [{"t": "Chọn số cọng theo đám (đám đầu 5, còn lại 9):", "code": "    if x == 0:\n        steps = 5\n    else:\n        steps = 9"}, {"t": "Vòng con nhặt từng cọng, rồi đi qua đoạn trống:", "code": "    for i in range(steps):\n        player.move_forward(1)\n        player.collect()\n    player.move_forward(3)"}, {"t": "Sau cả vòng lặp, đi 1 bước cuối về ngôi sao:", "code": "player.move_forward(1)"}], "sol": "import player\nfor x in range(3):\n    if x == 0:\n        steps = 5\n    else:\n        steps = 9\n    for i in range(steps):\n        player.move_forward(1)\n        player.collect()\n    player.move_forward(3)\nplayer.move_forward(1)\n", "goal": {"star": true, "collect": 23, "maxLines": 12}, "type": "maze"}, {"ch": 5, "title": "Làm Mứt Từ Ba Loại Quả", "mission": "Ý tưởng mới: vòng <code>for</code> cũng có <code>else:</code> — phần else chạy <b>sau khi vòng lặp kết thúc bình thường</b> (không bị break).<br>Nhiệm vụ: đi dọc hàng quả, dùng 3 nhánh <code>if x in [...]:</code> để phân loại: 3 ô đầu nhặt \"Dâu\", 5 ô giữa nhặt \"Táo\", 4 ô cuối nhặt \"Dưa\" — mỗi lần nhặt thì <code>jam.append(...)</code> vào chung một danh sách. Ở phần <code>else:</code> của vòng for, gọi <code>player.combine(jam)</code> để nấu mứt.", "grid": ["################", "#,,,,,,,,,,,,,,#", "#sRRRAAAAAMMMM.#", "#,,,,,,,,,,,,,,#", "################"], "dir": 0, "starter": "import player\njam = []\nfor x in range(12):\n    ", "steps": [{"t": "Mỗi vòng: đi 1 bước, rồi 3 nhánh if phân loại theo x:", "code": "    player.move_forward(1)\n    if x in [0, 1, 2]:\n        player.collect(\"Dâu\")\n        jam.append(\"Dâu\")\n    if x in [3, 4, 5, 6, 7]:\n        player.collect(\"Táo\")\n        jam.append(\"Táo\")\n    if x in [8, 9, 10, 11]:\n        player.collect(\"Dưa\")\n        jam.append(\"Dưa\")"}, {"t": "Phần else của vòng for (không thụt lề thêm) — trộn mứt khi đã đi hết:", "code": "else:\n    player.combine(jam)"}], "sol": "import player\njam = []\nfor x in range(12):\n    player.move_forward(1)\n    if x in [0, 1, 2]:\n        player.collect(\"Dâu\")\n        jam.append(\"Dâu\")\n    if x in [3, 4, 5, 6, 7]:\n        player.collect(\"Táo\")\n        jam.append(\"Táo\")\n    if x in [8, 9, 10, 11]:\n        player.collect(\"Dưa\")\n        jam.append(\"Dưa\")\nelse:\n    player.combine(jam)\n", "goal": {"collect": 12, "combined": ["Dâu", "Dâu", "Dâu", "Táo", "Táo", "Táo", "Táo", "Táo", "Dưa", "Dưa", "Dưa", "Dưa"]}, "type": "maze"}, {"ch": 6, "title": "Đóng Gói Lệnh Đẩy Vào Hàm — Tối Đa 22 Dòng", "mission": "Ý tưởng lớn: <b>hàm</b> — đóng gói một chuỗi lệnh lặp lại thành một \"lệnh tự chế\" bằng <code>def tên_hàm():</code>, sau đó gọi lại bao nhiêu lần cũng được.<br>Có 4 thùng gỗ chắn ở hàng trên, cách đều nhau. Mỗi thùng cần đúng một \"bài\" giống hệt: đi 3 bước → rẽ trái → đẩy thùng lên hàng trên → quay xuống hàng dưới (rẽ phải 2 lần, đi 1 bước, rẽ trái). Viết rời bài đó 4 lần thì rất dài. Nhiệm vụ: đóng gói bài đó thành hàm <code>repeat_push()</code>, gọi hàm 4 lần, rồi đi 3 bước về ngôi sao. Toàn bộ chương trình tối đa <b>22 dòng</b>.", "grid": ["##################", "#,,,,,,,,,,,,,,,,#", "#...B..B..B..B...#", "#s..............g#", "##################"], "dir": 0, "starter": "import player\ndef repeat_push():\n    ", "steps": [{"t": "Thân hàm (thụt lề) — bài đẩy một thùng:", "code": "    player.move_forward(3)\n    player.turn_left()\n    player.push()\n    player.turn_right()\n    player.turn_right()\n    player.move_forward(1)\n    player.turn_left()"}, {"t": "Gọi hàm 4 lần cho 4 thùng, rồi đi 3 bước về ngôi sao:", "code": "repeat_push()\nrepeat_push()\nrepeat_push()\nrepeat_push()\nplayer.move_forward(3)"}], "sol": "import player\ndef repeat_push():\n    player.move_forward(3)\n    player.turn_left()\n    player.push()\n    player.turn_right()\n    player.turn_right()\n    player.move_forward(1)\n    player.turn_left()\nrepeat_push()\nrepeat_push()\nrepeat_push()\nrepeat_push()\nplayer.move_forward(3)\n", "goal": {"star": true, "maxLines": 22}, "type": "maze"}, {"ch": 6, "title": "Hàm Có Tham Số: Tưới Theo Số Luống — Tối Đa 13 Dòng", "mission": "Hàm nhận <b>tham số</b> để dùng lại linh hoạt: <code>def water_crops(count):</code> — bên trong, vòng for lặp <code>count</code> lần cặp lệnh \"đi 1 bước + tưới\". Khi gọi, truyền số thật: <code>water_crops(4)</code>.<br>Nhiệm vụ: lấy nước ở ao dưới chỗ xuất phát, rồi tưới 3 đoạn luống dài <b>4, 2, 3</b> luống bằng 3 lần gọi hàm (giữa các đoạn đi tiếp 2 bước). Xong thì về ngôi sao. Tối đa <b>13 dòng</b>!", "grid": ["###################", "#,,,,,,,,,,,,,,,,,#", "#s.WWWW..WW..WWW.g#", "#~,,,,,,,,,,,,,,,,#", "###################"], "dir": 0, "starter": "import player\nplayer.collect(\"water\")\ndef water_crops(count):\n    ", "steps": [{"t": "Thân hàm: vòng for theo count, mỗi vòng đi 1 bước và tưới:", "code": "    for i in range(count):\n        player.move_forward(1)\n        player.water()"}, {"t": "Đi 1 bước tới đoạn luống đầu, gọi hàm với 4:", "code": "player.move_forward(1)\nwater_crops(4)"}, {"t": "Hai đoạn còn lại (mỗi lần đi tiếp 2 bước rồi gọi hàm), rồi về ngôi sao:", "code": "player.move_forward(2)\nwater_crops(2)\nplayer.move_forward(2)\nwater_crops(3)\nplayer.move_forward(2)"}], "sol": "import player\nplayer.collect(\"water\")\ndef water_crops(count):\n    for i in range(count):\n        player.move_forward(1)\n        player.water()\nplayer.move_forward(1)\nwater_crops(4)\nplayer.move_forward(2)\nwater_crops(2)\nplayer.move_forward(2)\nwater_crops(3)\nplayer.move_forward(2)\n", "goal": {"star": true, "watered": 9, "maxLines": 13}, "type": "maze"}, {"ch": 6, "title": "Hàm Trả Về Kết Quả", "mission": "Hàm có thể <b>trả kết quả về</b> bằng lệnh <code>return</code> — và kết quả đó bỏ thẳng vào lệnh khác được, ví dụ <code>player.speak(report(apples))</code>.<br>Nhiệm vụ: tạo 2 hàm — <code>report(n)</code> trả về câu chữ <code>\"Đếm được %d quả\" % n</code>, và <code>add_up(a, b)</code> trả về <code>a + b</code>. Nhặt 4 quả táo, tới dấu X nói <code>report(apples)</code>; nhặt 2 quả dưa, tới dấu X nói <code>report(melons)</code>; ở dấu X cuối nói <code>add_up(apples, melons)</code>.", "grid": ["#############", "#,,,,,,,,,,,#", "#s.AAAA.X...#", "#,,,,,,,,,,,#", "#..MM..X..Xg#", "#############"], "dir": 0, "starter": "import player\ndef report(n):\n    return \"Đếm được %d quả\" % n\ndef add_up(a, b):\n    return a + b\n", "steps": [{"t": "Nhặt 4 quả táo, tới dấu X và nói bằng hàm report:", "code": "player.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\napples = 4\nplayer.move_forward(2)\nplayer.speak(report(apples))"}, {"t": "Xuống hàng dưới, đi ngược về phía tây nhặt 2 quả dưa:", "code": "player.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(4)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nmelons = 2"}, {"t": "Quay lại dấu X thứ hai nói report(melons), sang dấu X cuối nói tổng, về ngôi sao:", "code": "player.turn_left()\nplayer.turn_left()\nplayer.move_forward(4)\nplayer.speak(report(melons))\nplayer.move_forward(3)\nplayer.speak(add_up(apples, melons))\nplayer.move_forward(1)"}], "sol": "import player\ndef report(n):\n    return \"Đếm được %d quả\" % n\ndef add_up(a, b):\n    return a + b\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\napples = 4\nplayer.move_forward(2)\nplayer.speak(report(apples))\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(4)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nmelons = 2\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(4)\nplayer.speak(report(melons))\nplayer.move_forward(3)\nplayer.speak(add_up(apples, melons))\nplayer.move_forward(1)\n", "goal": {"star": true, "collect": 6, "speaks": ["Đếm được 4 quả", "Đếm được 2 quả", "6"]}, "type": "maze"}, {"ch": 6, "title": "Truyền Danh Sách Vào Hàm", "mission": "Danh sách cũng truyền vào hàm được! Mẫu: một hàm nhận <b>hai danh sách song song</b> (tên rau và số lượng), dùng vòng for theo số thứ tự để đọc từng cặp.<br>Nhiệm vụ: nhặt 2 quả bí ngô, 3 bắp ngô, 1 quả dưa. Tới dấu X, tạo <code>veggies = [\"Bí ngô\", \"Ngô\", \"Dưa\"]</code> và <code>counts = [2, 3, 1]</code>, rồi gọi hàm <code>announce(veggies, counts)</code> — hàm này em tự viết: bên trong lặp <code>for i in range(3):</code> và nói <code>\"Ướp %s: %d quả\" % (veggies[i], nums[i])</code>.", "grid": ["#############", "#s.UU.......#", "#...........#", "#..NNN...M..#", "#....X......#", "#############"], "dir": 0, "starter": "import player\ndef announce(veggies, nums):\n    for i in range(3):\n        player.speak(\"Ướp %s: %d quả\" % (veggies[i], nums[i]))\n", "steps": [{"t": "Nhặt 2 quả bí ngô ở hàng trên:", "code": "player.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()"}, {"t": "Xuống hàng dưới nhặt 3 bắp ngô (đi xuống, sang phải 1, quay lại sang trái 2):", "code": "player.turn_right()\nplayer.move_forward(2)\nplayer.collect()\nplayer.turn_left()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.collect()"}, {"t": "Sang phải 6 bước nhặt quả dưa, xuống dấu X, tạo 2 danh sách và gọi hàm:", "code": "player.turn_left()\nplayer.turn_left()\nplayer.move_forward(6)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.turn_right()\nplayer.move_forward(4)\nveggies = [\"Bí ngô\", \"Ngô\", \"Dưa\"]\ncounts = [2, 3, 1]\nannounce(veggies, counts)"}], "sol": "import player\ndef announce(veggies, nums):\n    for i in range(3):\n        player.speak(\"Ướp %s: %d quả\" % (veggies[i], nums[i]))\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.collect()\nplayer.turn_left()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.collect()\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(6)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.turn_right()\nplayer.move_forward(4)\nveggies = [\"Bí ngô\", \"Ngô\", \"Dưa\"]\ncounts = [2, 3, 1]\nannounce(veggies, counts)\n", "goal": {"collect": 6, "speaks": ["Ướp Bí ngô: 2 quả", "Ướp Ngô: 3 quả", "Ướp Dưa: 1 quả"]}, "type": "maze"}, {"ch": 6, "title": "Một Hàm, Nhiều Việc", "mission": "Mánh nâng cao: dùng <b>tham số chữ</b> làm công tắc cho hàm. Một hàm <code>do_action(action)</code> mà bên trong: <code>if action == \"open\":</code> thì mở cửa, <code>if action == \"build\":</code> thì bắc cầu. Gọi <code>do_action(\"open\")</code> hay <code>do_action(\"build\")</code> là hàm tự biết phải làm gì!<br>Nhiệm vụ: nhặt 2 khúc gỗ, mở cánh cửa chắn đường bằng hàm điều phối, đi qua, bắc cầu qua suối bằng chính hàm đó, rồi tới ngôi sao.", "grid": ["#############", "#,,,,,#~,,,,#", "#s.L..D~..g.#", "#..L..#~,,,,#", "#,,,,,,~,,,,#", "#############"], "dir": 0, "starter": "import player\ndef do_action(action):\n    if action == \"open\":\n        player.open()\n    if action == \"build\":\n        player.build(\"bridge\")\n", "steps": [{"t": "Nhặt 2 khúc gỗ (một ở hàng trên, một ở hàng dưới):", "code": "player.move_forward(2)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.collect()"}, {"t": "Đi tới trước cánh cửa: sang phải 2, quay trái, lên 1:", "code": "player.turn_left()\nplayer.move_forward(2)\nplayer.turn_left()\nplayer.move_forward(1)"}, {"t": "Mở cửa bằng hàm điều phối, rẽ phải hướng về suối, đi qua cửa, bắc cầu, rồi qua suối về ngôi sao:", "code": "do_action(\"open\")\nplayer.turn_right()\nplayer.move_forward(1)\ndo_action(\"build\")\nplayer.move_forward(4)"}], "sol": "import player\ndef do_action(action):\n    if action == \"open\":\n        player.open()\n    if action == \"build\":\n        player.build(\"bridge\")\nplayer.move_forward(2)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_left()\nplayer.move_forward(2)\nplayer.turn_left()\nplayer.move_forward(1)\ndo_action(\"open\")\nplayer.turn_right()\nplayer.move_forward(1)\ndo_action(\"build\")\nplayer.move_forward(4)\n", "goal": {"star": true, "opened": 1, "built": 1}, "type": "maze"}, {"ch": 6, "title": "Nhiều, Vừa, Ít", "mission": "Hàm kiểm tra 3 trường hợp: lớn hơn / bằng / nhỏ hơn. Trước hết tính khẩu phần chuẩn: <code>serving = 2 + 2</code>. Hàm <code>check(n)</code>: nếu <code>n &gt; serving</code> nói \"Nhiều hơn %d quả\" (phần chênh là <code>n - serving</code>); nếu <code>n == serving</code> nói \"Vừa đủ\"; nếu <code>n &lt; serving</code> nói \"Ít hơn %d quả\" (chênh là <code>serving - n</code>).<br>Nhiệm vụ: nhặt 3 cụm quả dâu (6, 4, 2 quả) và gọi <code>check(...)</code> ở từng dấu X với số đếm được.", "grid": ["##############", "#,,,,,,,,,,,,#", "#s.RRRRRR.X..#", "#,,,,,,,,,,,,#", "#..RRRR..X...#", "#,,,,,,,,,,,,#", "#..RR....X..g#", "##############"], "dir": 0, "starter": "import player\nserving = 2 + 2\ndef check(n):\n    if n > serving:\n        player.speak(\"Nhiều hơn %d quả\" % (n - serving))\n    if n == serving:\n        player.speak(\"Vừa đủ\")\n    if n < serving:\n        player.speak(\"Ít hơn %d quả\" % (serving - n))\n", "steps": [{"t": "Nhặt cụm 6 quả ở hàng đầu, tới dấu X gọi check(6):", "code": "player.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(2)\ncheck(6)"}, {"t": "Xuống hàng giữa, đi ngược về phía tây nhặt 4 quả, quay lại dấu X gọi check(4):", "code": "player.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(4)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(6)\ncheck(4)"}, {"t": "Xuống hàng cuối nhặt 2 quả, quay lại dấu X gọi check(2), rồi về ngôi sao:", "code": "player.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(5)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(6)\ncheck(2)\nplayer.move_forward(3)"}], "sol": "import player\nserving = 2 + 2\ndef check(n):\n    if n > serving:\n        player.speak(\"Nhiều hơn %d quả\" % (n - serving))\n    if n == serving:\n        player.speak(\"Vừa đủ\")\n    if n < serving:\n        player.speak(\"Ít hơn %d quả\" % (serving - n))\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(2)\ncheck(6)\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(4)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(6)\ncheck(4)\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(5)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(6)\ncheck(2)\nplayer.move_forward(3)\n", "goal": {"star": true, "collect": 12, "speaks": ["Nhiều hơn 2 quả", "Vừa đủ", "Ít hơn 2 quả"]}, "type": "maze"}, {"ch": 7, "title": "Tạo Từ Điển", "mission": "Ý tưởng lớn: <b>từ điển</b> — cất số liệu kèm <b>nhãn tên</b> thay vì số thứ tự: <code>bag = {}</code> rồi <code>bag[\"Táo\"] = 3</code>.<br>Nhiệm vụ: nhặt 3 quả táo, 2 quả dưa, 1 quả bí ngô. Tới dấu X, tạo từ điển <code>bag</code> ghi đúng 3 mục đó, rồi <code>player.speak(bag)</code> để đọc toàn bộ từ điển.", "grid": ["#############", "#s.AAA......#", "#...........#", "#..MM....U..#", "#....X......#", "#############"], "dir": 0, "starter": "import player\nplayer.move_forward(2)\nplayer.collect()\n", "steps": [{"t": "Nhặt nốt táo ở hàng trên:", "code": "player.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()"}, {"t": "Xuống hàng dưới nhặt 2 quả dưa (xuống, rẽ phải, đi 1 + 1):", "code": "player.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()"}, {"t": "Sang phải 6 bước nhặt bí ngô, xuống dấu X, tạo từ điển và đọc:", "code": "player.turn_left()\nplayer.turn_left()\nplayer.move_forward(6)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.turn_right()\nplayer.move_forward(4)\nbag = {}\nbag[\"Táo\"] = 3\nbag[\"Dưa\"] = 2\nbag[\"Bí ngô\"] = 1\nplayer.speak(bag)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(6)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.turn_right()\nplayer.move_forward(4)\nbag = {}\nbag[\"Táo\"] = 3\nbag[\"Dưa\"] = 2\nbag[\"Bí ngô\"] = 1\nplayer.speak(bag)\n", "goal": {"collect": 6, "speaks": ["{'Táo': 3, 'Dưa': 2, 'Bí ngô': 1}"], "vars": {"bag": {"Táo": 3, "Dưa": 2, "Bí ngô": 1}}}, "type": "maze"}, {"ch": 7, "title": "Gieo Hạt Theo Từ Điển", "mission": "Lệnh mới: <code>player.plant(túi, \"Tên hạt\")</code> — lấy hạt mang tên đó trong từ điển túi hạt và gieo xuống ô đất đang đứng.<br>Trò chơi cho sẵn từ điển <code>seeds</code> (xem khung số liệu). Nhiệm vụ: lấy nước ở ao, rồi đi dọc 4 luống đất: ở mỗi luống gieo một loại hạt theo thứ tự <code>\"Corn\"</code>, <code>\"Pumpkin\"</code>, <code>\"Melon\"</code>, <code>\"Berry\"</code> và tưới ngay (<code>player.water()</code>). Cuối cùng <code>player.speak(seeds)</code> để đọc lại túi hạt.", "grid": ["############", "#~,,,,,,,,,#", "#s..W.W.W.W#", "#,,,,,,,,,,#", "############"], "dir": 0, "consts": {"seeds": {"Corn": 3, "Pumpkin": 2, "Melon": 4, "Berry": 1}}, "starter": "import player\nplayer.collect(\"water\")\n", "steps": [{"t": "Tới luống đầu (đi 3 bước), gieo Corn và tưới:", "code": "player.move_forward(3)\nplayer.plant(seeds, \"Corn\")\nplayer.water()"}, {"t": "Ba luống còn lại, mỗi luống cách 2 bước:", "code": "player.move_forward(2)\nplayer.plant(seeds, \"Pumpkin\")\nplayer.water()\nplayer.move_forward(2)\nplayer.plant(seeds, \"Melon\")\nplayer.water()\nplayer.move_forward(2)\nplayer.plant(seeds, \"Berry\")\nplayer.water()"}, {"t": "Đọc lại cả túi hạt:", "code": "player.speak(seeds)"}], "sol": "import player\nplayer.collect(\"water\")\nplayer.move_forward(3)\nplayer.plant(seeds, \"Corn\")\nplayer.water()\nplayer.move_forward(2)\nplayer.plant(seeds, \"Pumpkin\")\nplayer.water()\nplayer.move_forward(2)\nplayer.plant(seeds, \"Melon\")\nplayer.water()\nplayer.move_forward(2)\nplayer.plant(seeds, \"Berry\")\nplayer.water()\nplayer.speak(seeds)\n", "goal": {"planted": ["Corn", "Pumpkin", "Melon", "Berry"], "watered": 4, "speaks": ["{'Corn': 3, 'Pumpkin': 2, 'Melon': 4, 'Berry': 1}"]}, "type": "maze"}, {"ch": 7, "title": "Dọn Các Thùng Đồ", "mission": "Lệnh mới: <code>del từ_điển[\"khóa\"]</code> = <b>xóa</b> một mục khỏi từ điển.<br>Trò chơi cho sẵn 5 từ điển thùng đồ <code>crate1</code> đến <code>crate5</code>. Trong kho đang lẫn các món đồ nghề không được để chung với đồ ăn: <b>pipe</b> (ống), <b>screw</b> (vít), <b>bolt</b> (bu lông). Nhiệm vụ: đi qua 5 dấu X, ở mỗi dấu X dùng <code>player.speak(crate...)</code> để xem thùng có gì, rồi <code>del</code> mọi mục pipe/screw/bolt tìm thấy.", "grid": ["##############", "#,,,,,,,,,,,,#", "#s.X.X.X.X.X.#", "#,,,,,,,,,,,,#", "##############"], "dir": 0, "consts": {"crate1": {"rope": 2, "pipe": 1}, "crate2": {"apple": 5}, "crate3": {"screw": 3, "nail": 4}, "crate4": {"bolt": 2, "rope": 1}, "crate5": {"pipe": 1, "screw": 2, "hammer": 1}}, "starter": "import player\nplayer.move_forward(2)\nplayer.speak(crate1)\n", "steps": [{"t": "Thùng 1 có pipe: xóa nó, rồi sang thùng 2 xem:", "code": "del crate1[\"pipe\"]\nplayer.move_forward(2)\nplayer.speak(crate2)"}, {"t": "Thùng 2 toàn đồ ăn, giữ nguyên. Thùng 3 có screw:", "code": "player.move_forward(2)\nplayer.speak(crate3)\ndel crate3[\"screw\"]"}, {"t": "Thùng 4 có bolt; thùng 5 có cả pipe lẫn screw — xóa hết:", "code": "player.move_forward(2)\nplayer.speak(crate4)\ndel crate4[\"bolt\"]\nplayer.move_forward(2)\nplayer.speak(crate5)\ndel crate5[\"pipe\"]\ndel crate5[\"screw\"]"}], "sol": "import player\nplayer.move_forward(2)\nplayer.speak(crate1)\ndel crate1[\"pipe\"]\nplayer.move_forward(2)\nplayer.speak(crate2)\nplayer.move_forward(2)\nplayer.speak(crate3)\ndel crate3[\"screw\"]\nplayer.move_forward(2)\nplayer.speak(crate4)\ndel crate4[\"bolt\"]\nplayer.move_forward(2)\nplayer.speak(crate5)\ndel crate5[\"pipe\"]\ndel crate5[\"screw\"]\n", "goal": {"speaks": ["{'rope': 2, 'pipe': 1}", "{'apple': 5}", "{'screw': 3, 'nail': 4}", "{'bolt': 2, 'rope': 1}", "{'pipe': 1, 'screw': 2, 'hammer': 1}"], "vars": {"crate1": {"rope": 2}, "crate2": {"apple": 5}, "crate3": {"nail": 4}, "crate4": {"rope": 1}, "crate5": {"hammer": 1}}}, "type": "maze"}, {"ch": 7, "title": "Lấy Đồ Từ Từ Điển Vào Thùng", "mission": "Đọc một giá trị trong từ điển bằng khóa: <code>crops[\"corn\"]</code>. Kết hợp với <code>place</code>: <code>player.place(crops[\"corn\"])</code> = đặt đúng số ngô đã ghi vào rương.<br>Nhiệm vụ: nhặt ngô (3), bí ngô (2), dưa (4), dâu (1); ghi vào từ điển <code>crops</code> với các khóa <code>\"corn\"</code>, <code>\"pumpkin\"</code>, <code>\"melon\"</code>, <code>\"berry\"</code>; rồi đi dọc 4 chiếc rương ở hàng cuối, đặt lần lượt số của từng khóa vào từng rương.", "grid": ["##############", "#s.NNN.......#", "#............#", "#..UU....MMMM#", "#............#", "#..R..C.C.C.C#", "##############"], "dir": 0, "starter": "import player\nplayer.move_forward(2)\nplayer.collect()\n", "steps": [{"t": "Nhặt nốt ngô, xuống hàng giữa nhặt 2 quả bí ngô:", "code": "player.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()"}, {"t": "Sang phải 6 bước nhặt 4 quả dưa:", "code": "player.turn_left()\nplayer.turn_left()\nplayer.move_forward(6)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()"}, {"t": "Xuống hàng cuối, đi ngược về phía tây nhặt quả dâu, ghi từ điển:", "code": "player.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(9)\nplayer.collect()\ncrops = {}\ncrops[\"corn\"] = 3\ncrops[\"pumpkin\"] = 2\ncrops[\"melon\"] = 4\ncrops[\"berry\"] = 1"}, {"t": "Quay lại phía đông, đặt từng món vào 4 rương theo khóa:", "code": "player.turn_left()\nplayer.turn_left()\nplayer.move_forward(3)\nplayer.place(crops[\"corn\"])\nplayer.move_forward(2)\nplayer.place(crops[\"pumpkin\"])\nplayer.move_forward(2)\nplayer.place(crops[\"melon\"])\nplayer.move_forward(2)\nplayer.place(crops[\"berry\"])"}], "sol": "import player\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(6)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(9)\nplayer.collect()\ncrops = {}\ncrops[\"corn\"] = 3\ncrops[\"pumpkin\"] = 2\ncrops[\"melon\"] = 4\ncrops[\"berry\"] = 1\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(3)\nplayer.place(crops[\"corn\"])\nplayer.move_forward(2)\nplayer.place(crops[\"pumpkin\"])\nplayer.move_forward(2)\nplayer.place(crops[\"melon\"])\nplayer.move_forward(2)\nplayer.place(crops[\"berry\"])\n", "goal": {"collect": 10, "placed": [3, 2, 4, 1], "vars": {"crops": {"corn": 3, "pumpkin": 2, "melon": 4, "berry": 1}}}, "type": "maze"}, {"ch": 7, "title": "Hàm Gieo Hạt Ba Việc Một Lúc", "mission": "Bài tích hợp của chương từ điển: một hàm làm luôn 3 việc — gieo hạt từ từ điển, tưới, bước tiếp.<br><code>def sow_field(tree, reps):</code> bên trong là vòng for lặp <code>reps</code> lần: <code>player.plant(seeds, tree)</code>, <code>player.water()</code>, <code>player.move_forward(1)</code>.<br>Nhiệm vụ: lấy nước, đi tới luống đầu, rồi gọi hàm 4 lần cho 4 loại hạt trong túi <code>seeds</code> cho sẵn: Corn ×2, Pumpkin ×1, Melon ×3, Berry ×2.", "grid": ["##############", "#,,,,,,,,,,,,#", "#s..WWWWWWWW.#", "#~,,,,,,,,,,,#", "##############"], "dir": 0, "consts": {"seeds": {"Corn": 2, "Pumpkin": 1, "Melon": 3, "Berry": 2}}, "starter": "import player\ndef sow_field(tree, reps):\n    for i in range(reps):\n        player.plant(seeds, tree)\n        player.water()\n        player.move_forward(1)\n", "steps": [{"t": "Lấy nước ở ao bên dưới rồi đi 3 bước tới luống đầu:", "code": "player.collect(\"water\")\nplayer.move_forward(3)"}, {"t": "Gọi hàm gieo cho 4 loại hạt theo đúng số lần:", "code": "sow_field(\"Corn\", 2)\nsow_field(\"Pumpkin\", 1)\nsow_field(\"Melon\", 3)\nsow_field(\"Berry\", 2)"}], "sol": "import player\ndef sow_field(tree, reps):\n    for i in range(reps):\n        player.plant(seeds, tree)\n        player.water()\n        player.move_forward(1)\nplayer.collect(\"water\")\nplayer.move_forward(3)\nsow_field(\"Corn\", 2)\nsow_field(\"Pumpkin\", 1)\nsow_field(\"Melon\", 3)\nsow_field(\"Berry\", 2)\n", "goal": {"planted": ["Corn", "Pumpkin", "Melon", "Berry"], "watered": 8}, "type": "maze"}, {"ch": 7, "title": "Duyệt Từ Điển Bằng Vòng For", "mission": "Duyệt từ điển lấy cả khóa lẫn giá trị: <code>for name, number in materials.items():</code> — mỗi vòng, <code>name</code> là tên món, <code>number</code> là số lượng.<br>Nhiệm vụ: nhặt gỗ (4), trứng (2), dâu (3) và ghi vào từ điển <code>materials</code>. Tới dấu X, dùng vòng for trên để đọc từng mục theo mẫu <code>\"%s: %d\" % (name, number)</code>. Sau đó tới 3 chiếc rương, dùng lại vòng for đó để <code>player.place(number)</code> từng món (giữa các rương đi tiếp 3 bước).", "grid": ["##############", "#s.LLLL......#", "#............#", "#..EE....RRR.#", "#....X.......#", "#..C..C..C...#", "##############"], "dir": 0, "starter": "import player\nplayer.move_forward(2)\nplayer.collect()\n", "steps": [{"t": "Nhặt nốt gỗ ở hàng trên:", "code": "player.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()"}, {"t": "Xuống hàng giữa nhặt 2 quả trứng rồi 3 quả dâu:", "code": "player.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(6)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()"}, {"t": "Xuống dấu X, tạo từ điển và đọc từng mục:", "code": "player.turn_right()\nplayer.move_forward(1)\nplayer.turn_right()\nplayer.move_forward(6)\nmaterials = {}\nmaterials[\"Gỗ\"] = 4\nmaterials[\"Trứng\"] = 2\nmaterials[\"Dâu\"] = 3\nfor name, number in materials.items():\n    player.speak(\"%s: %d\" % (name, number))"}, {"t": "Tới rương đầu (đi tiếp 2 bước về phía tây, rẽ trái, xuống 1, rẽ trái quay mặt về phía đông), rồi đặt từng món bằng vòng for:", "code": "player.move_forward(2)\nplayer.turn_left()\nplayer.move_forward(1)\nplayer.turn_left()\nfor name, number in materials.items():\n    player.place(number)\n    player.move_forward(3)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.turn_right()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_left()\nplayer.turn_left()\nplayer.move_forward(6)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.move_forward(1)\nplayer.collect()\nplayer.turn_right()\nplayer.move_forward(1)\nplayer.turn_right()\nplayer.move_forward(6)\nmaterials = {}\nmaterials[\"Gỗ\"] = 4\nmaterials[\"Trứng\"] = 2\nmaterials[\"Dâu\"] = 3\nfor name, number in materials.items():\n    player.speak(\"%s: %d\" % (name, number))\nplayer.move_forward(2)\nplayer.turn_left()\nplayer.move_forward(1)\nplayer.turn_left()\nfor name, number in materials.items():\n    player.place(number)\n    player.move_forward(3)\n", "goal": {"collect": 9, "speaks": ["Gỗ: 4", "Trứng: 2", "Dâu: 3"], "placed": [4, 2, 3], "vars": {"materials": {"Gỗ": 4, "Trứng": 2, "Dâu": 3}}}, "type": "maze"}, {"ch": 8, "title": "Lớp Đầu Tiên: Đống Lúa", "mission": "Ý tưởng lớn nhất của khóa: <b>lớp</b> (class) — một khuôn mẫu để tạo ra các <b>vật thể</b> có thuộc tính riêng. Khai báo: <code>class grain_stack:</code> rồi thụt lề ghi thuộc tính <code>name = \"Lúa\"</code>, <code>number = 3</code>. Tạo vật thể bằng <code>stack = grain_stack()</code>.<br>Nhiệm vụ: nhặt 3 bắp ngô (lúa 🌽), tạo lớp và một vật thể như trên, rồi đi qua 3 dấu X, ở mỗi dấu X gọi <code>player.build(stack)</code> để dựng một đống lúa.", "grid": ["###############", "#,,,,,,,,,,,,,#", "#s.N.N.N.X.X.X#", "#,,,,,,,,,,,,,#", "###############"], "dir": 0, "itemNames": {"corn": "Lúa"}, "starter": "import player\nplayer.move_forward(2)\nplayer.collect()\n", "steps": [{"t": "Nhặt nốt 2 bắp ngô:", "code": "player.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()"}, {"t": "Tạo lớp đống lúa và một vật thể:", "code": "class grain_stack:\n    name = \"Lúa\"\n    number = 3\nstack = grain_stack()"}, {"t": "Đi qua 3 dấu X, dựng đống lúa ở từng dấu:", "code": "player.move_forward(2)\nplayer.build(stack)\nplayer.move_forward(2)\nplayer.build(stack)\nplayer.move_forward(2)\nplayer.build(stack)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nclass grain_stack:\n    name = \"Lúa\"\n    number = 3\nstack = grain_stack()\nplayer.move_forward(2)\nplayer.build(stack)\nplayer.move_forward(2)\nplayer.build(stack)\nplayer.move_forward(2)\nplayer.build(stack)\n", "goal": {"collect": 3, "built": 3}, "type": "maze"}, {"ch": 8, "title": "Lớp Có __init__: Con Đường", "mission": "Hàm đặc biệt <code>__init__</code> chạy ngay khi tạo vật thể, để nạp thuộc tính từ tham số: <code>def __init__(self, material):</code> → <code>self.material = material</code>. (<code>self</code> nghĩa là \"chính vật thể này\".)<br>Nhiệm vụ: nhặt 2 ván gỗ và 2 viên đá. Tạo lớp <code>road</code> có <code>__init__</code> như trên, tạo <code>wood = road(\"Gỗ\")</code> và <code>stone = road(\"Đá\")</code>, rồi ở 2 dấu X lần lượt <code>player.build(wood)</code> và <code>player.build(stone)</code>.", "grid": ["###############", "#,,,,,,,,,,,,,#", "#s.L.L.M.M.X.X#", "#,,,,,,,,,,,,,#", "###############"], "dir": 0, "itemNames": {"melon": "Đá"}, "starter": "import player\nplayer.move_forward(2)\nplayer.collect()\n", "steps": [{"t": "Nhặt nốt gỗ và 2 viên đá:", "code": "player.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()"}, {"t": "Tạo lớp con đường với __init__, rồi tạo 2 vật thể:", "code": "class road:\n    def __init__(self, material):\n        self.material = material\nwood = road(\"Gỗ\")\nstone = road(\"Đá\")"}, {"t": "Dựng đường gỗ ở dấu X đầu, đường đá ở dấu X sau:", "code": "player.move_forward(2)\nplayer.build(wood)\nplayer.move_forward(2)\nplayer.build(stone)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nclass road:\n    def __init__(self, material):\n        self.material = material\nwood = road(\"Gỗ\")\nstone = road(\"Đá\")\nplayer.move_forward(2)\nplayer.build(wood)\nplayer.move_forward(2)\nplayer.build(stone)\n", "goal": {"collect": 4, "built": 2}, "type": "maze"}, {"ch": 8, "title": "Bốn Ngôi Nhà, Bốn Màu", "mission": "Một lớp tạo được <b>nhiều vật thể</b>, và mỗi vật thể sửa thuộc tính riêng sau khi tạo: <code>h1.color = \"green\"</code>.<br>Nhiệm vụ: nhặt 4 ván gỗ. Tạo lớp <code>house</code> (chỉ cần một thuộc tính chung <code>kind = \"house\"</code>). Tạo 4 ngôi nhà và gán thuộc tính: h1 màu \"green\" cỡ 2; h2 màu \"red\" cỡ 3; h3 màu \"blue\" cỡ 1; h4 màu \"yellow\" cỡ 4. Rồi đi qua 4 dấu X, dựng lần lượt h1, h2, h3, h4.", "grid": ["###################", "#,,,,,,,,,,,,,,,,,#", "#s.L.L.L.L.X.X.X.X#", "#,,,,,,,,,,,,,,,,,#", "###################"], "dir": 0, "starter": "import player\nplayer.move_forward(2)\nplayer.collect()\n", "steps": [{"t": "Nhặt nốt 3 ván gỗ:", "code": "player.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()"}, {"t": "Tạo lớp và 2 ngôi nhà đầu (gán màu + cỡ cho từng nhà):", "code": "class house:\n    kind = \"house\"\nh1 = house()\nh1.color = \"green\"\nh1.size = 2\nh2 = house()\nh2.color = \"red\"\nh2.size = 3"}, {"t": "Hai ngôi nhà còn lại:", "code": "h3 = house()\nh3.color = \"blue\"\nh3.size = 1\nh4 = house()\nh4.color = \"yellow\"\nh4.size = 4"}, {"t": "Đi qua 4 dấu X, dựng từng ngôi nhà:", "code": "player.move_forward(2)\nplayer.build(h1)\nplayer.move_forward(2)\nplayer.build(h2)\nplayer.move_forward(2)\nplayer.build(h3)\nplayer.move_forward(2)\nplayer.build(h4)"}], "sol": "import player\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nplayer.move_forward(2)\nplayer.collect()\nclass house:\n    kind = \"house\"\nh1 = house()\nh1.color = \"green\"\nh1.size = 2\nh2 = house()\nh2.color = \"red\"\nh2.size = 3\nh3 = house()\nh3.color = \"blue\"\nh3.size = 1\nh4 = house()\nh4.color = \"yellow\"\nh4.size = 4\nplayer.move_forward(2)\nplayer.build(h1)\nplayer.move_forward(2)\nplayer.build(h2)\nplayer.move_forward(2)\nplayer.build(h3)\nplayer.move_forward(2)\nplayer.build(h4)\n", "goal": {"collect": 4, "built": 4}, "type": "maze"}, {"ch": 8, "title": "Máy Nạp Lại — Trận Chung Kết", "mission": "Bài cuối khóa: hàm nằm <b>trong lớp</b> gọi là <b>phương thức</b>, gọi qua vật thể: <code>pump.refill(\"food\")</code>.<br>Tạo lớp <code>machine</code> với phương thức <code>refill(self, resource)</code>: nếu resource là \"food\" thì mèo nói \"Đã nạp thức ăn cho máy\"; nếu là \"water\" thì nói \"Đã nạp nước cho máy\".<br>Nhiệm vụ: tạo một chiếc máy <code>pump = machine()</code>, đi qua 4 dấu X và nạp xen kẽ: thức ăn, nước, thức ăn, nước. Xong thì về ngôi sao. Hoàn thành cấp này là em đã đi hết khóa Python cơ bản! 🎉", "grid": ["############", "#,,,,,,,,,,#", "#s.X.X.X.Xg#", "#,,,,,,,,,,#", "############"], "dir": 0, "starter": "import player\nclass machine:\n    def refill(self, resource):\n        if resource == \"food\":\n            player.speak(\"Đã nạp thức ăn cho máy\")\n        if resource == \"water\":\n            player.speak(\"Đã nạp nước cho máy\")\npump = machine()\n", "steps": [{"t": "Hai dấu X đầu: nạp thức ăn rồi nạp nước:", "code": "player.move_forward(2)\npump.refill(\"food\")\nplayer.move_forward(2)\npump.refill(\"water\")"}, {"t": "Hai dấu X cuối cũng xen kẽ như vậy, rồi về ngôi sao:", "code": "player.move_forward(2)\npump.refill(\"food\")\nplayer.move_forward(2)\npump.refill(\"water\")\nplayer.move_forward(1)"}], "sol": "import player\nclass machine:\n    def refill(self, resource):\n        if resource == \"food\":\n            player.speak(\"Đã nạp thức ăn cho máy\")\n        if resource == \"water\":\n            player.speak(\"Đã nạp nước cho máy\")\npump = machine()\nplayer.move_forward(2)\npump.refill(\"food\")\nplayer.move_forward(2)\npump.refill(\"water\")\nplayer.move_forward(2)\npump.refill(\"food\")\nplayer.move_forward(2)\npump.refill(\"water\")\nplayer.move_forward(1)\n", "goal": {"star": true, "speaks": ["Đã nạp thức ăn cho máy", "Đã nạp nước cho máy", "Đã nạp thức ăn cho máy", "Đã nạp nước cho máy"]}, "type": "maze"}];
 var CODEBOOK=[
  {fn:"player.move_forward([số bước])",desc:"Đi thẳng về phía trước. Không ghi số thì đi 1 bước.",ex:"player.move_forward(3)"},
  {fn:"player.turn_left()",desc:"Quay mặt sang trái 90 độ (không di chuyển).",ex:"player.turn_left()"},
  {fn:"player.turn_right()",desc:"Quay mặt sang phải 90 độ (không di chuyển).",ex:"player.turn_right()"},
  {fn:"player.push()",desc:"Đẩy thùng gỗ 📦 trước mặt tiến lên 1 ô và bước vào chỗ thùng vừa đứng.",ex:"player.push()"},
  {fn:"player.collect()",desc:"Nhặt đồ vật (quả táo 🍎) ở ô mình đang đứng.",ex:"player.collect()"},
+ {fn:"player.collect(\"water\")",desc:"Lấy nước vào bình khi đứng cạnh ô nước 🌊. Có nước mới tưới rau được.",ex:"player.collect(\"water\")"},
+ {fn:"player.collect(\"[tên đồ]\")",desc:"Nhặt đúng món đồ có tên ghi trong nhiệm vụ, ví dụ \"Bí ngô\", \"Dưa\", \"Ngô\", \"Trứng\".",ex:"player.collect(\"Bí ngô\")"},
+ {fn:"player.water()",desc:"Tưới nước cho luống rau 🌱 ở ô mình đang đứng (bình phải có nước trước).",ex:"player.water()"},
+ {fn:"player.build(...)",desc:"Xây: bắc cầu qua ô nước phía trước (cần đủ gỗ 🪵 đã nhặt), hoặc xây ở ô có dấu X.",ex:"player.build(\"bridge\")"},
+ {fn:"player.open()",desc:"Mở cánh cửa 🚪 ở ngay gần robot.",ex:"player.open()"},
+ {fn:"player.close()",desc:"Đóng cánh cửa 🚪 ở ngay gần robot (thường là cửa vừa đi qua).",ex:"player.close()"},
+ {fn:"player.place(đồ)",desc:"Đặt một món đồ / một biến / một danh sách vào thùng 🧺 ở ô mình đang đứng.",ex:"player.place(basket)"},
+ {fn:"player.combine(danh_sách)",desc:"Trộn (nối) một danh sách vào rổ chung của cấp độ.",ex:"player.combine(fruits)"},
+ {fn:"player.plant(túi, \"Tên hạt\")",desc:"Gieo một loại hạt trong túi hạt xuống ô đất trồng 🟫.",ex:"player.plant(seeds, \"Corn\")"},
  {fn:"player.speak([chữ])",desc:"Cho robot nói một câu, hiện trong bong bóng thoại.",ex:"player.speak(\"Xin chào!\")"},
  {fn:"player.can_move_forward()",desc:"Hỏi: phía trước có đi tiếp được không? Trả về True/False, hay dùng với if và while.",ex:"while player.can_move_forward():"},
  {fn:"player.is_at_goal()",desc:"Hỏi: robot đã đứng trên ngôi sao chưa? Trả về True/False.",ex:"while not player.is_at_goal():"},
@@ -992,15 +1041,34 @@ var BLOCKS_TOPICS=["Giới thiệu về Khối lệnh (Introduction to Blocks)",
    ================================================================ */
 function newMazeState(level){
   var grid=level.grid, H=grid.length, W=grid[0].length;
-  var st={W:W,H:H,walls:{},items:{},boxes:{},x:0,y:0,dir:level.dir||0,gx:-1,gy:-1,collected:0,steps:0,need:level.need||0};
+  var st={W:W,H:H,walls:{},grass:{},items:{},itemKind:{},boxes:{},x:0,y:0,dir:level.dir||0,gx:-1,gy:-1,collected:0,steps:0,need:level.need||0,
+    water:{},doors:{},crops:{},watered:{},containers:{},plots:{},spots:{},bridges:{},
+    logs:0,canteen:!!level.canteen,placed:[],planted:[],combined:null,speaks:[],opened:0,closed:0,built:0,wateredCount:0,
+    bridgeCost:level.bridgeCost||2,itemNames:level.itemNames||{},consts:level.consts||null};
   for(var y=0;y<H;y++) for(var x=0;x<W;x++){
     var c=grid[y][x], key=x+","+y;
     if(c==="#") st.walls[key]=1;
+    else if(c===",") st.grass[key]=1;
     else if(c==="S"){ st.x=x; st.y=y; }
+    else if(c==="s"){ st.x=x; st.y=y; st.grass[key]=1; }
     else if(c==="G"){ st.gx=x; st.gy=y; }
-    else if(c==="A") st.items[key]="🍎";
-    else if(c==="K") st.items[key]="🔑";
+    else if(c==="g"){ st.gx=x; st.gy=y; st.grass[key]=1; }
+    else if(c==="A"){ st.items[key]="🍎"; st.itemKind[key]="apple"; }
+    else if(c==="K"){ st.items[key]="🔑"; st.itemKind[key]="key"; }
+    else if(c==="L"){ st.items[key]="🪵"; st.itemKind[key]="log"; }
+    else if(c==="U"){ st.items[key]="🎃"; st.itemKind[key]="pumpkin"; }
+    else if(c==="M"){ st.items[key]="🍈"; st.itemKind[key]="melon"; }
+    else if(c==="N"){ st.items[key]="🌽"; st.itemKind[key]="corn"; }
+    else if(c==="E"){ st.items[key]="🥚"; st.itemKind[key]="egg"; }
+    else if(c==="R"){ st.items[key]="🍓"; st.itemKind[key]="berry"; }
     else if(c==="B") st.boxes[key]=1;
+    else if(c==="~"){ st.walls[key]=1; st.water[key]=1; }
+    else if(c==="D"){ st.walls[key]=1; st.doors[key]="closed"; }
+    else if(c==="d"){ st.doors[key]="open"; }
+    else if(c==="W") st.crops[key]=1;
+    else if(c==="C") st.containers[key]=1;
+    else if(c==="P") st.plots[key]=1;
+    else if(c==="X") st.spots[key]=1;
   }
   st.sx=st.x; st.sy=st.y;
   return st;
@@ -1034,12 +1102,21 @@ function mazeApi(st,hooks){
       await ev("pushed"); return null;
     }
     if(mn==="collect"){
+      if(args.length&&typeof args[0]==="string"){
+        var efc=doVerb(st,"collect_named",args);
+        await ev("collected", efc.item||"💧"); return null;
+      }
       var ck=st.x+","+st.y;
       if(!st.items[ck]) throw new PyErr("Ô này không có đồ vật nào để nhặt. Hãy đứng đúng ô có quả táo.");
       var it=st.items[ck]; delete st.items[ck]; st.collected++;
+      if(st.itemKind[ck]==="log") st.logs++;
       await ev("collected",it); return null;
     }
-    if(mn==="speak"){ await ev("speak", args.length?pyStr(args[0]):""); return null; }
+    if(mn==="speak"){ var spk=args.length?pyStr(args[0]):""; st.speaks.push(spk); await ev("speak", spk); return null; }
+    if(mn==="water"||mn==="build"||mn==="open"||mn==="close"||mn==="place"||mn==="combine"||mn==="plant"){
+      var efv=doVerb(st,mn,args);
+      await ev(mn, efv); return null;
+    }
     if(mn==="can_move_forward"){
       var a3=ahead();
       if(!mazeCellFree(st,a3[0],a3[1])) return false;
@@ -1051,6 +1128,108 @@ function mazeApi(st,hooks){
   };
 }
 function mazeWon(st){ return st.x===st.gx&&st.y===st.gy&&st.collected>=(st.need||0); }
+/* ---------- V6: các lệnh tác vụ (water/build/open/close/place/combine/plant/collect theo tên) ----------
+   Dùng chung cho cả bộ rút gọn (mazeApi) lẫn Python thật (recorder phát lại bằng đúng hàm này). */
+var ITEM_VI_NAMES={apple:"Táo",key:"Chìa khóa",log:"Khúc gỗ",pumpkin:"Bí ngô",melon:"Dưa",corn:"Ngô",egg:"Trứng",berry:"Dâu"};
+function itemViName(st,key){ var kind=st.itemKind[key]; if(st.itemNames&&st.itemNames[kind]) return st.itemNames[kind]; return ITEM_VI_NAMES[kind]||""; }
+function cloneVal(v){
+  if(Array.isArray(v)) return v.map(cloneVal);
+  if(v&&typeof v==="object"){ var o={}; for(var k in v){ if(k==="__tuple") continue; o[k]=cloneVal(v[k]); } return o; }
+  return v;
+}
+function doVerb(st,mn,args){
+  args=args||[];
+  var d=DIRS[st.dir], fx=st.x+d[0], fy=st.y+d[1], fk=fx+","+fy, ck=st.x+","+st.y;
+  var bk=(st.x-d[0])+","+(st.y-d[1]);
+  if(mn==="collect_named"){
+    var want=String(args[0]);
+    if(want.toLowerCase()==="water"||want.toLowerCase()==="nuoc"||want==="nước"){
+      var nearWater=!!st.water[fk]||[[1,0],[-1,0],[0,1],[0,-1]].some(function(o){ return !!st.water[(st.x+o[0])+","+(st.y+o[1])]; });
+      if(!nearWater) throw new PyErr("Chưa tới chỗ có nước. Hãy đứng cạnh ô nước (màu xanh dương) rồi mới lấy nước nhé!");
+      st.canteen=true; return {type:"verb",mn:mn,args:[args[0]]};
+    }
+    if(!st.items[ck]) throw new PyErr("Ô này không có đồ vật nào để nhặt.");
+    var nm=itemViName(st,ck);
+    if(nm.toLowerCase()!==want.toLowerCase()) throw new PyErr("Ô này là '"+nm+"', không phải '"+want+"'. Em xem lại tên món đồ nhé!");
+    var it2=st.items[ck]; delete st.items[ck]; if(st.itemKind[ck]==="log") st.logs++; st.collected++;
+    return {type:"verb",mn:mn,args:[args[0]],item:it2,key:ck};
+  }
+  if(mn==="water"){
+    var tk=st.crops[ck]?ck:(st.crops[fk]?fk:null);
+    if(!tk) throw new PyErr("Chỗ này không có luống rau nào để tưới. Hãy đứng lên ô đất trồng (màu nâu) nhé!");
+    if(!st.canteen) throw new PyErr("Bình nước đang rỗng! Hãy đứng cạnh ô nước và dùng player.collect(\"water\") để lấy nước trước.");
+    if(st.watered[tk]) throw new PyErr("Luống này tưới rồi, đi tưới luống khác nhé!");
+    st.watered[tk]=1; st.wateredCount++;
+    return {type:"verb",mn:mn,args:[],key:tk};
+  }
+  if(mn==="build"){
+    if(st.water[fk]&&!st.bridges[fk]){
+      if(st.logs<st.bridgeCost) throw new PyErr("Chưa đủ gỗ để bắc cầu! Cần "+st.bridgeCost+" khúc gỗ, robot mới có "+st.logs+". Hãy nhặt thêm gỗ bằng player.collect() nhé.");
+      st.logs-=st.bridgeCost; st.bridges[fk]=1; delete st.walls[fk]; st.built++;
+      return {type:"verb",mn:mn,args:[args.length?args[0]:null],key:fk};
+    }
+    var bk2=st.spots[ck]?ck:(st.spots[fk]?fk:(st.plots[ck]?ck:(st.plots[fk]?fk:null)));
+    if(bk2){ st.built++; return {type:"verb",mn:mn,args:[args.length?args[0]:null],key:bk2}; }
+    throw new PyErr("Chỗ này không có gì để xây cả. Hãy quay mặt về ô nước (để bắc cầu) hoặc đứng ở ô có dấu X nhé!");
+  }
+  if(mn==="open"){
+    var oKeys=[fk,ck,(st.x+1)+","+st.y,(st.x-1)+","+st.y,st.x+","+(st.y+1),st.x+","+(st.y-1),bk];
+    for(var i=0;i<oKeys.length;i++){ if(st.doors[oKeys[i]]==="closed"){ st.doors[oKeys[i]]="open"; delete st.walls[oKeys[i]]; st.opened++; return {type:"verb",mn:mn,args:[],key:oKeys[i]}; } }
+    throw new PyErr("Gần robot không có cánh cửa nào đang đóng cả.");
+  }
+  if(mn==="close"){
+    var cKeys=[bk,ck,fk,(st.x+1)+","+st.y,(st.x-1)+","+st.y,st.x+","+(st.y+1),st.x+","+(st.y-1)];
+    for(var j=0;j<cKeys.length;j++){ if(st.doors[cKeys[j]]==="open"){ st.doors[cKeys[j]]="closed"; st.walls[cKeys[j]]=1; st.closed++; return {type:"verb",mn:mn,args:[],key:cKeys[j]}; } }
+    throw new PyErr("Gần robot không có cánh cửa nào đang mở để đóng cả.");
+  }
+  if(mn==="place"){
+    if(!(st.containers[ck]||st.containers[fk])) throw new PyErr("Hãy đứng ở ô có thùng/rương (hoặc quay mặt về thùng) rồi mới đặt đồ vào nhé!");
+    var pv=cloneVal(args.length?args[0]:null);
+    st.placed.push(pv);
+    return {type:"verb",mn:mn,args:[pv]};
+  }
+  if(mn==="combine"){
+    var cv=cloneVal(args.length?args[0]:null);
+    st.combined=cv;
+    return {type:"verb",mn:mn,args:[cv]};
+  }
+  if(mn==="plant"){
+    var pk=st.plots[ck]?ck:(st.plots[fk]?fk:(st.crops[ck]?ck:(st.crops[fk]?fk:null)));
+    if(!pk) throw new PyErr("Hãy đứng ở ô đất trồng (màu nâu) rồi mới gieo hạt nhé!");
+    var key2=String(args.length>1?args[1]:(args.length?args[0]:""));
+    var store=args.length>1?args[0]:null;
+    if(store&&typeof store==="object"&&!Array.isArray(store)&&!(key2 in store)) throw new PyErr("Trong túi hạt không có hạt '"+key2+"'.");
+    st.planted.push(key2);
+    return {type:"verb",mn:mn,args:[null,key2],key:pk};
+  }
+  throw new PyErr("Robot chưa học lệnh '"+mn+"'. Mở SÁCH MÃ để xem các lệnh có sẵn.");
+}
+/* ---------- V6: chấm mục tiêu cấp độ (thay cho chỉ-tới-ngôi-sao) ---------- */
+function deepEq(a,b){
+  if(typeof a==="number"&&typeof b==="number") return Math.abs(a-b)<1e-9;
+  if(Array.isArray(a)&&Array.isArray(b)){ if(a.length!==b.length) return false; for(var i=0;i<a.length;i++) if(!deepEq(a[i],b[i])) return false; return true; }
+  if(a&&b&&typeof a==="object"&&typeof b==="object"){ var ka=Object.keys(a).filter(function(k){return k!=="__tuple"}), kb=Object.keys(b).filter(function(k){return k!=="__tuple"}); if(ka.length!==kb.length) return false; for(var j=0;j<ka.length;j++){ if(!(ka[j] in b)) return false; if(!deepEq(a[ka[j]],b[ka[j]])) return false; } return true; }
+  return a===b;
+}
+function evalGoal(lv,st,genv,code){
+  var g=lv.goal;
+  if(!g) return mazeWon(st)?{won:true,msg:""}:{won:false,msg:""};
+  var missing=[];
+  if(g.star&&!(st.x===st.gx&&st.y===st.gy)) missing.push("đưa robot tới ngôi sao ⭐");
+  if(g.collect!=null&&st.collected<g.collect) missing.push("nhặt đủ "+g.collect+" món đồ (đã nhặt "+st.collected+")");
+  if(g.speaks){ var si=0; for(var i=0;i<st.speaks.length&&si<g.speaks.length;i++){ if(st.speaks[i]===g.speaks[si]) si++; } if(si<g.speaks.length) missing.push("nói đúng các câu nhiệm vụ (mới đúng "+si+"/"+g.speaks.length+" câu — xem lại dấu X và câu mẫu trong nhiệm vụ)"); }
+  if(g.vars){ for(var k in g.vars){ var v; try{ v=(genv&&genv.getVal)?genv.getVal(k):(genv?genv.get(k):undefined); }catch(e){ v=undefined; } if(!deepEq(v,g.vars[k])) missing.push("biến "+k+" phải bằng "+pyStr(g.vars[k])+" (đang là "+(v===undefined?"chưa có":pyStr(v))+")"); } }
+  if(g.placed&&!deepEq(st.placed,g.placed)) missing.push("đặt đúng đồ vào thùng theo thứ tự nhiệm vụ");
+  if(g.combined!==undefined&&g.combined!==null&&!deepEq(st.combined,g.combined)) missing.push("trộn đúng danh sách bằng player.combine(...)");
+  if(g.planted){ var have={}; st.planted.forEach(function(x){ have[x]=1; }); var missP=g.planted.filter(function(x){ return !have[x]; }); if(missP.length) missing.push("gieo đủ các hạt: "+missP.join(", ")); }
+  if(g.watered!=null&&st.wateredCount<g.watered) missing.push("tưới đủ "+g.watered+" luống rau (đã tưới "+st.wateredCount+")");
+  if(g.built!=null&&st.built<g.built) missing.push("xây đủ "+g.built+" chỗ (đã xây "+st.built+")");
+  if(g.opened!=null&&st.opened<g.opened) missing.push("mở đủ "+g.opened+" cánh cửa (đã mở "+st.opened+")");
+  if(g.closed!=null&&st.closed<g.closed) missing.push("đóng đủ "+g.closed+" cánh cửa (đã đóng "+st.closed+")");
+  if(g.maxLines){ var n=(code||"").split("\n").filter(function(l){ l=l.trim(); return l&&!/^import\s/.test(l); }).length; if(n>g.maxLines) return {won:false,msg:"Code có "+n+" dòng lệnh — cấp này chỉ cho tối đa "+g.maxLines+" dòng thôi. Hãy dùng vòng lặp hoặc hàm để viết gọn lại nhé!"}; }
+  if(missing.length) return {won:false,msg:"Sắp xong rồi! Còn thiếu: "+missing.join("; ")+"."};
+  return {won:true,msg:""};
+}
 /* Patch: cho phép "import player" như bản gốc */
 var _execStmtV2=execStmt;
 execStmt=async function(st,env,rt){
@@ -3634,7 +3813,7 @@ function drawSand(g,ox,oy,x,y){
 }
 function isSand(x,y){
   if(x<0||y<0||x>=st.W||y>=st.H) return false;
-  return !st.walls[x+","+y];
+  return !st.walls[x+","+y] && !(st.grass&&st.grass[x+","+y]);
 }
 /* bo góc đường cát: cắt góc bằng màu cỏ của ô chéo */
 function cutSandCorners(g){
@@ -3791,13 +3970,22 @@ function buildStatic(){
   g.scale(R,R);
   var x,y;
   for(y=0;y<st.H;y++) for(x=0;x<st.W;x++){
-    if(st.walls[x+","+y]) drawGrass(g,x*CELL,y*CELL,x,y);
+    if(st.water&&st.water[x+","+y]) drawWaterTile(g,x*CELL,y*CELL,x,y);
+    else if(st.walls[x+","+y]) drawGrass(g,x*CELL,y*CELL,x,y);
+    else if((st.crops&&st.crops[x+","+y])||(st.plots&&st.plots[x+","+y])) drawSoilTile(g,x*CELL,y*CELL,x,y);
+    else if(st.grass&&st.grass[x+","+y]) drawGrass(g,x*CELL,y*CELL,x,y);
     else drawSand(g,x*CELL,y*CELL,x,y);
   }
   cutSandCorners(g);
+  /* hoa li ti trên vài ô cỏ trống (giống bãi cỏ của bản gốc) */
+  for(y=0;y<st.H;y++) for(x=0;x<st.W;x++){
+    if(!(st.grass&&st.grass[x+","+y])) continue;
+    if((x===st.sx&&y===st.sy)||(x===st.gx&&y===st.gy)||st.items[x+","+y]||st.boxes[x+","+y]) continue;
+    if(hash2(x*7+seedBase,y*11+seedBase)<0.16) drawFlowers(g,x,y,rng((x*40503)^(y*2654435761)^seedBase));
+  }
   /* trang trí theo hàng (y tăng dần để cây phía dưới đè lên ô trên) */
   for(y=0;y<st.H;y++) for(x=0;x<st.W;x++){
-    if(!st.walls[x+","+y]) continue;
+    if(!st.walls[x+","+y]||(st.water&&st.water[x+","+y])||(st.doors&&st.doors[x+","+y])) continue;
     var d=decoFor(x,y), rand=rng((x*2654435761)^(y*40503)^seedBase);
     if(d==="hedge") drawHedge(g,x,y,rand);
     else if(d==="tree") drawTree(g,x,y,"plain",rand);
@@ -3850,6 +4038,124 @@ function drawApple(g,cx,cy,s){
   g.beginPath(); g.ellipse(cx+0.11*s,cy-0.2*s,0.085*s,0.045*s,-0.6,0,6.2832); g.fill();
   g.fillStyle="rgba(255,255,255,.8)";
   g.beginPath(); g.ellipse(cx-0.08*s,cy-0.03*s,0.05*s,0.075*s,-0.4,0,6.2832); g.fill();
+}
+/* ---------- V6 tiles: nước, cầu, cửa, luống rau, thùng, dấu X, vật phẩm mới ---------- */
+function drawWaterTile(g,ox,oy,x,y){
+  g.fillStyle="#5b8fd6"; g.fillRect(ox,oy,CELL,CELL);
+  g.fillStyle="#4a7cc4"; g.fillRect(ox,oy+CELL*0.55,CELL,CELL*0.45);
+  var r=rng((x*1237)^(y*7331)^seedBase);
+  g.strokeStyle="rgba(255,255,255,.55)"; g.lineWidth=2;
+  for(var i=0;i<3;i++){
+    var wy=oy+8+r()*(CELL-16), wx=ox+5+r()*(CELL-18);
+    g.beginPath(); g.moveTo(wx,wy); g.quadraticCurveTo(wx+5,wy-3,wx+10,wy); g.quadraticCurveTo(wx+15,wy+3,wx+20,wy); g.stroke();
+  }
+}
+function drawSoilTile(g,ox,oy,x,y){
+  g.fillStyle="#9a6b43"; g.fillRect(ox,oy,CELL,CELL);
+  g.fillStyle="#8a5c36";
+  for(var ry=0;ry<3;ry++) g.fillRect(ox+3,oy+7+ry*15,CELL-6,5);
+  g.fillStyle="#a97a4e";
+  var r=rng((x*331)^(y*97)^seedBase);
+  for(var i=0;i<6;i++) g.fillRect(ox+4+r()*(CELL-8),oy+4+r()*(CELL-8),3,3);
+}
+function drawBridgeSprite(g,cx,cy,s){
+  var w=0.98*s, h=0.8*s, x=cx-w/2, y=cy-h/2;
+  g.fillStyle="#b3814a"; g.strokeStyle="#7a4d22"; g.lineWidth=0.04*s;
+  roundRect(g,x,y,w,h,0.08*s); g.fill(); g.stroke();
+  g.strokeStyle="#8a5a24"; g.lineWidth=0.03*s;
+  for(var i=1;i<4;i++){ g.beginPath(); g.moveTo(x+w*i/4,y+3); g.lineTo(x+w*i/4,y+h-3); g.stroke(); }
+  g.fillStyle="#7a4d22";
+  g.beginPath(); g.arc(x+0.1*s,cy,0.045*s,0,6.2832); g.arc(x+w-0.1*s,cy,0.045*s,0,6.2832); g.fill();
+}
+function drawDoorSprite(g,cx,cy,s,open){
+  var w=0.86*s, h=0.92*s, x=cx-w/2, y=cy-h/2;
+  if(open){
+    g.save(); g.globalAlpha=0.4;
+    g.fillStyle="#a9743a"; g.fillRect(x,y,w*0.3,h);
+    g.restore();
+    g.strokeStyle="#7a4d22"; g.lineWidth=0.05*s; g.strokeRect(x,y,w,h);
+    return;
+  }
+  g.fillStyle="#b3814a"; g.strokeStyle="#7a4d22"; g.lineWidth=0.05*s;
+  roundRect(g,x,y,w,h,0.06*s); g.fill(); g.stroke();
+  g.lineWidth=0.035*s;
+  for(var i=1;i<3;i++){ g.beginPath(); g.moveTo(x+w*i/3,y+3); g.lineTo(x+w*i/3,y+h-3); g.stroke(); }
+  g.beginPath(); g.moveTo(x+3,y+h/2); g.lineTo(x+w-3,y+h/2); g.stroke();
+  g.fillStyle="#ffd94d"; g.beginPath(); g.arc(cx+w*0.3,cy,0.055*s,0,6.2832); g.fill();
+}
+function drawCropSprite(g,cx,cy,s,watered){
+  var n=watered?4:3;
+  for(var i=0;i<n;i++){
+    var px=cx+(i-(n-1)/2)*0.22*s, base=cy+0.28*s, hh=(watered?0.42:0.28)*s;
+    g.strokeStyle="#3f7d2c"; g.lineWidth=0.045*s;
+    g.beginPath(); g.moveTo(px,base); g.lineTo(px,base-hh); g.stroke();
+    g.fillStyle=watered?"#69b84a":"#8fca6d";
+    g.beginPath(); g.ellipse(px-0.07*s,base-hh+0.03*s,0.075*s,0.04*s,-0.7,0,6.2832); g.fill();
+    g.beginPath(); g.ellipse(px+0.07*s,base-hh+0.03*s,0.075*s,0.04*s,0.7,0,6.2832); g.fill();
+    g.beginPath(); g.arc(px,base-hh,0.05*s,0,6.2832); g.fill();
+  }
+  if(watered){ g.fillStyle="#7ec3f2"; g.beginPath(); g.arc(cx+0.3*s,cy-0.32*s,0.055*s,0,6.2832); g.fill(); }
+}
+function drawChestSprite(g,cx,cy,s){
+  var w=0.78*s, h=0.6*s, x=cx-w/2, y=cy-h/2+0.06*s;
+  g.fillStyle="#a06a2c"; g.strokeStyle="#6e4416"; g.lineWidth=0.045*s;
+  roundRect(g,x,y,w,h,0.09*s); g.fill(); g.stroke();
+  g.fillStyle="#c98d45"; roundRect(g,x,y,w,h*0.42,0.09*s); g.fill();
+  g.strokeStyle="#6e4416"; g.beginPath(); g.moveTo(x,y+h*0.42); g.lineTo(x+w,y+h*0.42); g.stroke();
+  g.fillStyle="#ffd94d"; g.strokeStyle="#8a6414"; g.lineWidth=0.03*s;
+  roundRect(g,cx-0.09*s,cy-0.05*s,0.18*s,0.2*s,0.04*s); g.fill(); g.stroke();
+}
+function drawXSprite(g,cx,cy,s){
+  g.strokeStyle="rgba(255,244,200,.92)"; g.lineWidth=0.09*s; g.lineCap="round";
+  var r=0.21*s;
+  g.beginPath(); g.moveTo(cx-r,cy-r); g.lineTo(cx+r,cy+r); g.moveTo(cx+r,cy-r); g.lineTo(cx-r,cy+r); g.stroke();
+  g.strokeStyle="rgba(120,72,20,.35)"; g.lineWidth=0.03*s;
+  g.beginPath(); g.moveTo(cx-r,cy-r+0.05*s); g.lineTo(cx+r,cy+r+0.05*s); g.stroke();
+  g.lineCap="butt";
+}
+function drawItemSprite(g,cx,cy,s,kind){
+  if(kind==="key") return drawKey(g,cx,cy,s);
+  if(kind==="log"){
+    g.fillStyle="#a9743a"; g.strokeStyle="#7a4d22"; g.lineWidth=0.04*s;
+    roundRect(g,cx-0.3*s,cy-0.11*s,0.6*s,0.22*s,0.1*s); g.fill(); g.stroke();
+    g.fillStyle="#d9b078"; g.beginPath(); g.arc(cx+0.3*s,cy,0.11*s,0,6.2832); g.fill(); g.stroke();
+    g.strokeStyle="#a9743a"; g.beginPath(); g.arc(cx+0.3*s,cy,0.05*s,0,6.2832); g.stroke();
+    return;
+  }
+  if(kind==="pumpkin"){
+    g.fillStyle="#f08a1d"; g.strokeStyle="#b45f0e"; g.lineWidth=0.04*s;
+    g.beginPath(); g.ellipse(cx,cy+0.03*s,0.24*s,0.19*s,0,0,6.2832); g.fill(); g.stroke();
+    g.strokeStyle="#d97706"; g.beginPath(); g.ellipse(cx,cy+0.03*s,0.11*s,0.18*s,0,0,6.2832); g.stroke();
+    g.fillStyle="#3f7d2c"; g.fillRect(cx-0.03*s,cy-0.24*s,0.06*s,0.09*s);
+    return;
+  }
+  if(kind==="melon"){
+    g.fillStyle="#bfe39a"; g.strokeStyle="#6cab4a"; g.lineWidth=0.04*s;
+    g.beginPath(); g.ellipse(cx,cy+0.02*s,0.23*s,0.18*s,0,0,6.2832); g.fill(); g.stroke();
+    g.strokeStyle="#8fca6d"; for(var i=-1;i<=1;i++){ g.beginPath(); g.ellipse(cx+i*0.1*s,cy+0.02*s,0.045*s,0.17*s,0,0,6.2832); g.stroke(); }
+    return;
+  }
+  if(kind==="corn"){
+    g.fillStyle="#ffd23e"; g.strokeStyle="#d9a514"; g.lineWidth=0.035*s;
+    roundRect(g,cx-0.09*s,cy-0.22*s,0.18*s,0.44*s,0.08*s); g.fill(); g.stroke();
+    g.fillStyle="#3f7d2c";
+    g.beginPath(); g.ellipse(cx-0.13*s,cy+0.16*s,0.09*s,0.05*s,-0.8,0,6.2832); g.fill();
+    g.beginPath(); g.ellipse(cx+0.13*s,cy+0.16*s,0.09*s,0.05*s,0.8,0,6.2832); g.fill();
+    return;
+  }
+  if(kind==="egg"){
+    g.fillStyle="#fff8ea"; g.strokeStyle="#d8c9a8"; g.lineWidth=0.035*s;
+    g.beginPath(); g.ellipse(cx,cy+0.02*s,0.15*s,0.19*s,0,0,6.2832); g.fill(); g.stroke();
+    g.fillStyle="rgba(255,255,255,.9)"; g.beginPath(); g.ellipse(cx-0.05*s,cy-0.05*s,0.045*s,0.07*s,-0.4,0,6.2832); g.fill();
+    return;
+  }
+  if(kind==="berry"){
+    g.fillStyle=PAL.apple; g.strokeStyle=PAL.appleD; g.lineWidth=0.03*s;
+    [[-0.09,0.05],[0.09,0.05],[0,-0.08]].forEach(function(o){ g.beginPath(); g.arc(cx+o[0]*s,cy+o[1]*s,0.1*s,0,6.2832); g.fill(); g.stroke(); });
+    g.fillStyle=PAL.leaf; g.beginPath(); g.ellipse(cx,cy-0.17*s,0.09*s,0.045*s,0,0,6.2832); g.fill();
+    return;
+  }
+  return drawApple(g,cx,cy,s);
 }
 function drawKey(g,cx,cy,s){
   g.strokeStyle=PAL.keyD; g.lineWidth=0.075*s;
@@ -4028,8 +4334,14 @@ function draw(t){
     var q=key.split(","), ix=+q[0], iy=+q[1];
     var bobY=Math.sin(t*0.004+ix*1.7+iy)*0.035*CELL;
     var cxp=w2sX((ix+0.5)*CELL), cyp=w2sY((iy+0.5)*CELL+bobY);
-    if(itemType[key]==="key") drawKey(ctx,cxp,cyp,s); else drawApple(ctx,cxp,cyp,s);
+    drawItemSprite(ctx,cxp,cyp,s,itemType[key]);
   }
+  /* cầu, cửa, rau, thùng, dấu X */
+  for(key in st.bridges){ var bp=key.split(","), bpx=+bp[0], bpy=+bp[1]; drawBridgeSprite(ctx,w2sX((bpx+0.5)*CELL),w2sY((bpy+0.5)*CELL),s); }
+  for(key in st.doors){ var dp=key.split(","), dpx=+dp[0], dpy=+dp[1]; drawDoorSprite(ctx,w2sX((dpx+0.5)*CELL),w2sY((dpy+0.5)*CELL),s,st.doors[key]==="open"); }
+  for(key in st.crops){ var cpp=key.split(","), cpx=+cpp[0], cpy=+cpp[1]; drawCropSprite(ctx,w2sX((cpx+0.5)*CELL),w2sY((cpy+0.5)*CELL),s,!!st.watered[key]); }
+  for(key in st.containers){ var tp=key.split(","), tpx=+tp[0], tpy=+tp[1]; drawChestSprite(ctx,w2sX((tpx+0.5)*CELL),w2sY((tpy+0.5)*CELL),s); }
+  for(key in st.spots){ var xp=key.split(","), xpx=+xp[0], xpy=+xp[1]; drawXSprite(ctx,w2sX((xpx+0.5)*CELL),w2sY((xpy+0.5)*CELL),s); }
   /* sao đích */
   drawStar(ctx,w2sX((st.gx+0.5)*CELL),w2sY((st.gy+0.5)*CELL),s,t);
   /* hiệu ứng nhặt đồ */
@@ -4039,8 +4351,7 @@ function draw(t){
     else{
       ctx.save(); ctx.globalAlpha=1-ck;
       var gy2=w2sY((collectFx.y+0.5)*CELL-ck*22);
-      if(collectFx.type==="key") drawKey(ctx,w2sX((collectFx.x+0.5)*CELL),gy2,s*(1+0.3*ck));
-      else drawApple(ctx,w2sX((collectFx.x+0.5)*CELL),gy2,s*(1+0.3*ck));
+      drawItemSprite(ctx,w2sX((collectFx.x+0.5)*CELL),gy2,s*(1+0.3*ck),collectFx.type);
       ctx.restore();
     }
   }
@@ -4092,8 +4403,8 @@ function build(lv2,mState){
   itemType={};
   for(var y=0;y<st.H;y++) for(var x=0;x<st.W;x++){
     var c=lv.grid[y][x];
-    if(c==="A") itemType[x+","+y]="apple";
-    else if(c==="K") itemType[x+","+y]="key";
+    var ITMAP={A:"apple",K:"key",L:"log",U:"pumpkin",M:"melon",N:"corn",E:"egg",R:"berry"};
+    if(ITMAP[c]) itemType[x+","+y]=ITMAP[c];
   }
   charFx={x:st.sx,y:st.sy,dir:st.dir,hop:0,lean:0,squash:0,bumpK:0};
   tweens=[]; collectFx=null; crateFx=null;
@@ -4293,8 +4604,14 @@ function renderMap(){
     for(var x=0;x<mState.W;x++){
       var key=x+","+y, isWall=!!mState.walls[key], cls="cell "+(isWall?"grass":((x+y)%2?"sand":"sand"));
       var content="";
-      if(isWall){ var v=(x*7+y*13)%5; content= v===0?"🪨":(v===1?"🌳":(v===2?"🌲":(v===3?"🌸":"🌲"))); cls="cell grass"+(((x+y)%2)?" alt":""); }
+      if(mState.water&&mState.water[key]){ content=mState.bridges[key]?"🟫":"🌊"; cls="cell"; }
+      else if(mState.doors&&mState.doors[key]){ content=mState.doors[key]==="open"?"🚪":"🔒"; cls="cell grass"; }
+      else if(isWall){ var v=(x*7+y*13)%5; content= v===0?"🪨":(v===1?"🌳":(v===2?"🌲":(v===3?"🌸":"🌲"))); cls="cell grass"+(((x+y)%2)?" alt":""); }
       else{
+        if(mState.crops&&mState.crops[key]) content=mState.watered[key]?"🌿":"🌱";
+        if(mState.plots&&mState.plots[key]) content="🟫";
+        if(mState.containers&&mState.containers[key]) content="🧺";
+        if(mState.spots&&mState.spots[key]) content="❌";
         if(x===mState.gx&&y===mState.gy) content="<span style='filter:drop-shadow(0 0 6px gold)'>⭐</span>";
         if(mState.items[key]) content=mState.items[key];
         if(mState.boxes[key]) content="📦";
@@ -4330,7 +4647,7 @@ function loadLevel(gi){
   el("lvlCrumb").innerHTML="<b>"+(C_ID==="adv"?"Nâng Cao · ":C_ID==="custom"?"Tự Tạo · ":"")+"Chương "+(lv.ch+1)+"</b> &gt; Cấp độ "+(gi+1);
   el("chName").textContent=C_CHS[lv.ch].name;
   el("lvName").textContent="Level "+(gi+1)+": "+lv.title+" | "+C_CHS[lv.ch].name;
-  el("mission").innerHTML=lv.mission;
+  el("mission").innerHTML=lv.mission+((lv.type==="maze"&&lv.consts)?"<div style='margin-top:8px;background:#23251a;border:1px solid #55553f;border-radius:8px;padding:8px 11px;font-size:13.5px'>📦 <b>Số liệu trò chơi cho sẵn</b> (chỉ đọc, dùng luôn trong code):<br>"+Object.keys(lv.consts).map(function(k){ return "<code>"+k+"</code> = <code>"+esc(pyStr(lv.consts[k]))+"</code>"; }).join("<br>")+"</div>":"");
   el("chDesc").textContent=C_CHS[lv.ch].desc||"";
   var gc=el("goldChallenge");
   if(lv.type==="maze"){
@@ -4364,7 +4681,7 @@ async function runCode(){
   hearts=10; updateCounters();
   var output=[];
   if(lv.type==="maze"){ mState=newMazeState(lv); renderMap(); }
-  var rt={steps:0,output:output,
+  var rt={steps:0,output:output,consts:(lv.consts?cloneVal(lv.consts):null),
     print:function(s){ output.push(s); if(lv.type==="code"){ el("consoleWrap").style.display="block"; el("consoleOut").textContent=output.join("\n"); } },
     onLine:function(line){
       if(lv.type!=="maze") return;
@@ -4381,6 +4698,7 @@ async function runCode(){
         turned:async function(){ await Map2D.turnTo(mState); },
         pushed:async function(){ await Map2D.pushTo(mState); },
         collected:async function(it){ state.coins+=1; updateCounters(); showBubble("Nhặt được: "+it); await Map2D.collectAt(mState); await sleep(300); },
+        verb:async function(a){ var lb={water:"💧 Đã tưới nước!",build:"🔨 Đã xây xong!",open:"🚪 Đã mở cửa!",close:"🚪 Đã đóng cửa!",place:"📦 Đã đặt vào thùng!",combine:"🫙 Đã trộn xong!",plant:"🌱 Đã gieo hạt!",collect_named:"💧 Đã lấy được nước!"}; showBubble(lb[a.mn]||"✔ Xong!"); await Map2D.stepTo(mState); await sleep(420); },
         speak:async function(txt){ showBubble("💬 "+txt); await sleep(950); },
         hitWall:async function(){ hearts=Math.max(0,hearts-1); updateCounters(); showBubble("💥 Đụng tường!"); await Map2D.bump(mState); await sleep(160); }
       };
@@ -4390,6 +4708,7 @@ async function runCode(){
         turned:async function(){ renderMap(); await sleep(Math.floor(speedMs/2)); },
         pushed:async function(){ renderMap(); await sleep(speedMs); },
         collected:async function(it){ state.coins+=1; updateCounters(); showBubble("Nhặt được "+it+"!"); renderMap(); await sleep(speedMs); },
+        verb:async function(a){ var lb={water:"💧 Đã tưới nước!",build:"🔨 Đã xây xong!",open:"🚪 Đã mở cửa!",close:"🚪 Đã đóng cửa!",place:"📦 Đã đặt vào thùng!",combine:"🫙 Đã trộn xong!",plant:"🌱 Đã gieo hạt!",collect_named:"💧 Đã lấy được nước!"}; showBubble(lb[a.mn]||"✔ Xong!"); renderMap(); await sleep(420); },
         speak:async function(txt){ showBubble("💬 "+txt); await sleep(950); },
         hitWall:async function(){ hearts=Math.max(0,hearts-1); updateCounters(); showBubble("💥 Đụng tường!"); await sleep(300); }
       };
@@ -4408,7 +4727,10 @@ async function runCode(){
     setStatus("⚠ "+errMsg,"bad"); el("btnNext").disabled=!(C_DONE[cur]&&cur<C_LIST.length-1);
     return;
   }
-  var won = lv.type==="maze" ? mazeWon(mState) : checkTask(lv,output,genv);
+  var genvGoal=genv;
+  if(lv.type==="maze"&&window.PyEng&&PyEng.ready&&PyEng.genvForGoal){ try{ genvGoal=PyEng.genvForGoal(); }catch(e){} }
+  var goalRes = lv.type==="maze" ? evalGoal(lv,mState,genvGoal,el("codeArea").value) : null;
+  var won = lv.type==="maze" ? goalRes.won : checkTask(lv,output,genv);
   if(won){
     var first=!C_DONE[cur];
     C_DONE[cur]=true;
@@ -4427,7 +4749,8 @@ async function runCode(){
     el("winModal").style.display="flex";
   }else{
     if(lv.type==="maze"){
-      if(mState.x===mState.gx&&mState.y===mState.gy&&mState.collected<(lv.need||0)) setStatus("Robot đã tới ngôi sao nhưng chưa nhặt đủ đồ vật — nhiệm vụ yêu cầu dùng player.collect().","bad");
+      if(goalRes&&goalRes.msg) setStatus(goalRes.msg,"bad");
+      else if(mState.x===mState.gx&&mState.y===mState.gy&&mState.collected<(lv.need||0)) setStatus("Robot đã tới ngôi sao nhưng chưa nhặt đủ đồ vật — nhiệm vụ yêu cầu dùng player.collect().","bad");
       else setStatus("Robot chưa tới ngôi sao. Đọc lại đường đi, sửa code và chạy lại.","bad");
     }else{
       el("consoleWrap").style.display="block";
@@ -4752,6 +5075,17 @@ async function pyExecRaw(src,rt){
 function pyGenv(){
   return { get:function(name){ return PyEng.py.runPython("str("+name+")"); } };
 }
+PyEng.genvForGoal=function(){
+  var py=PyEng.py;
+  try{ py.runPython("import json as _ckf_json"); }catch(e){}
+  return {
+    get:function(name){ try{ return py.runPython("str("+name+")"); }catch(e){ return undefined; } },
+    getVal:function(name){
+      try{ var s=py.runPython("_ckf_json.dumps("+name+")"); return (typeof s==="string")?JSON.parse(s):undefined; }
+      catch(e){ return undefined; }
+    }
+  };
+};
 async function pyRun(src,rt){
   try{ await pyExecRaw(src,rt); }
   catch(e){ throw new Error(pyFriendlyError(e)); }
@@ -4766,13 +5100,34 @@ async function runCodeEngine(src,rt){
 function jsValToPyStr(v){
   if(v===null||v===undefined) return "None";
   if(v===true) return "True"; if(v===false) return "False";
-  if(typeof v==="object"&&v&&typeof v.toJs==="function"){ try{ return jsValToPyStr(v.toJs()); }catch(e){} }
+  if(typeof v==="object"&&v&&typeof v.toJs==="function"){ try{ return v.toString(); }catch(e){} try{ return jsValToPyStr(v.toJs()); }catch(e){} }
   return String(v);
+}
+function pyToJs(v,depth){
+  depth=depth||0;
+  if(v===null||v===undefined) return v;
+  var t=typeof v;
+  if(t==="number"||t==="string"||t==="boolean") return v;
+  if(depth>4) return "[object]";
+  if(Array.isArray(v)) return v.map(function(x){ return pyToJs(x,depth+1); });
+  if(v&&typeof v.toJs==="function"){ try{ return pyToJs(v.toJs({dict_converter:Object.fromEntries}),depth+1); }catch(e){} try{ return pyToJs(v.toJs(),depth+1); }catch(e){} return "[object]"; }
+  if(v&&typeof v==="object"){
+    if(typeof Map!=="undefined"&&v instanceof Map){ var mo={}; v.forEach(function(val,k){ mo[k]=pyToJs(val,depth+1); }); return mo; }
+    var proto=Object.getPrototypeOf(v);
+    if(proto!==Object.prototype&&proto!==null) return "[object]";
+    var o2={}; for(var k in v){ if(k==="__tuple") continue; try{ o2[k]=pyToJs(v[k],depth+1); }catch(e){} } return o2;
+  }
+  return v;
 }
 function makeRecorder(st,actions){
   function ahead(){ var d=DIRS[st.dir]; return [st.x+d[0],st.y+d[1]]; }
   function fail(m){ throw new Error("CKF::"+m); }
   function cap(){ if(actions.length>=600) fail("Robot đã thực hiện quá nhiều lệnh — có thể code bị lặp vô hạn. Máy dừng lại để khỏi treo."); }
+  function recVerb(mn,vargs){
+    var ef; try{ ef=doVerb(st,mn,vargs); }catch(e){ fail(e.message); }
+    actions.push(ef); cap();
+    return null;
+  }
   return {
     move_forward:function(n){
       var cnt=(typeof n==="number"&&isFinite(n))?Math.max(0,Math.floor(n)):1;
@@ -4796,14 +5151,27 @@ function makeRecorder(st,actions){
       actions.push({type:"push",x:st.x,y:st.y,dir:st.dir,boxFrom:key,boxTo:bkey}); cap();
       return null;
     },
-    collect:function(){
+    collect:function(a){
+      if(typeof a==="string"){
+        var efc; try{ efc=doVerb(st,"collect_named",[a]); }catch(e){ fail(e.message); }
+        actions.push(efc); cap();
+        return null;
+      }
       var ck=st.x+","+st.y;
       if(!st.items[ck]) fail("Ô này không có đồ vật nào để nhặt. Hãy đứng đúng ô có quả táo.");
       var it=st.items[ck]; delete st.items[ck]; st.collected++;
+      if(st.itemKind[ck]==="log") st.logs++;
       actions.push({type:"collect",key:ck,item:it}); cap();
       return null;
     },
-    speak:function(txt){ actions.push({type:"speak",text:(txt===undefined||txt===null)?"":jsValToPyStr(txt)}); cap(); return null; },
+    speak:function(txt){ var t2=(txt===undefined||txt===null)?"":jsValToPyStr(txt); st.speaks.push(t2); actions.push({type:"speak",text:t2}); cap(); return null; },
+    water:function(){ return recVerb("water",[]); },
+    build:function(a){ return recVerb("build",[pyToJs(a)]); },
+    open:function(){ return recVerb("open",[]); },
+    close:function(){ return recVerb("close",[]); },
+    place:function(a){ return recVerb("place",[pyToJs(a)]); },
+    combine:function(a){ return recVerb("combine",[pyToJs(a)]); },
+    plant:function(a,b){ return recVerb("plant",[pyToJs(a),pyToJs(b)]); },
     can_move_forward:function(){
       var a3=ahead();
       if(!mazeCellFree(st,a3[0],a3[1])) return false;
@@ -4816,7 +5184,9 @@ function makeRecorder(st,actions){
 function applyActionTo(ms,a){
   if(a.type==="move"||a.type==="turn"){ ms.x=a.x; ms.y=a.y; ms.dir=a.dir; if(a.type==="move") ms.steps++; }
   else if(a.type==="push"){ delete ms.boxes[a.boxFrom]; ms.boxes[a.boxTo]=1; ms.x=a.x; ms.y=a.y; ms.dir=a.dir; ms.steps++; }
-  else if(a.type==="collect"){ delete ms.items[a.key]; ms.collected++; }
+  else if(a.type==="collect"){ delete ms.items[a.key]; ms.collected++; if(ms.itemKind[a.key]==="log") ms.logs++; }
+  else if(a.type==="speak"){ ms.speaks.push(a.text); }
+  else if(a.type==="verb"){ try{ doVerb(ms,a.mn,a.args); }catch(e){} }
 }
 var pyCurRec=null;
 var PyPlayerBridge={
@@ -4824,13 +5194,21 @@ var PyPlayerBridge={
   turn_left:function(){ if(!pyCurRec) throw new Error("CKF::Lệnh player chỉ dùng được trong các cấp mê cung."); return pyCurRec.turn_left(); },
   turn_right:function(){ if(!pyCurRec) throw new Error("CKF::Lệnh player chỉ dùng được trong các cấp mê cung."); return pyCurRec.turn_right(); },
   push:function(){ if(!pyCurRec) throw new Error("CKF::Lệnh player chỉ dùng được trong các cấp mê cung."); return pyCurRec.push(); },
-  collect:function(){ if(!pyCurRec) throw new Error("CKF::Lệnh player chỉ dùng được trong các cấp mê cung."); return pyCurRec.collect(); },
+  collect:function(a){ if(!pyCurRec) throw new Error("CKF::Lệnh player chỉ dùng được trong các cấp mê cung."); return pyCurRec.collect(a); },
   speak:function(t){ if(!pyCurRec) throw new Error("CKF::Lệnh player chỉ dùng được trong các cấp mê cung."); return pyCurRec.speak(t); },
+  water:function(){ if(!pyCurRec) throw new Error("CKF::Lệnh player chỉ dùng được trong các cấp mê cung."); return pyCurRec.water(); },
+  build:function(a){ if(!pyCurRec) throw new Error("CKF::Lệnh player chỉ dùng được trong các cấp mê cung."); return pyCurRec.build(a); },
+  open:function(){ if(!pyCurRec) throw new Error("CKF::Lệnh player chỉ dùng được trong các cấp mê cung."); return pyCurRec.open(); },
+  close:function(){ if(!pyCurRec) throw new Error("CKF::Lệnh player chỉ dùng được trong các cấp mê cung."); return pyCurRec.close(); },
+  place:function(a){ if(!pyCurRec) throw new Error("CKF::Lệnh player chỉ dùng được trong các cấp mê cung."); return pyCurRec.place(a); },
+  combine:function(a){ if(!pyCurRec) throw new Error("CKF::Lệnh player chỉ dùng được trong các cấp mê cung."); return pyCurRec.combine(a); },
+  plant:function(a,b){ if(!pyCurRec) throw new Error("CKF::Lệnh player chỉ dùng được trong các cấp mê cung."); return pyCurRec.plant(a,b); },
   can_move_forward:function(){ if(!pyCurRec) throw new Error("CKF::Lệnh player chỉ dùng được trong các cấp mê cung."); return pyCurRec.can_move_forward(); },
   is_at_goal:function(){ if(!pyCurRec) throw new Error("CKF::Lệnh player chỉ dùng được trong các cấp mê cung."); return pyCurRec.is_at_goal(); }
 };
 PyEng.runMaze=async function(src,lv,animHooks,rt){
   var shadow=newMazeState(lv), actions=[];
+  if(lv.consts){ for(var ckn in lv.consts){ try{ PyEng.py.runPython(ckn+" = "+pyLit(cloneVal(lv.consts[ckn]))); }catch(e){} } }
   pyCurRec=makeRecorder(shadow,actions);
   var rawErr=null;
   try{ await pyExecRaw(src,rt); }catch(e){ rawErr=e; }
@@ -4850,6 +5228,7 @@ PyEng.runMaze=async function(src,lv,animHooks,rt){
     else if(a.type==="push") await animHooks.pushed();
     else if(a.type==="collect") await animHooks.collected(a.item);
     else if(a.type==="speak") await animHooks.speak(a.text);
+    else if(a.type==="verb"){ if(a.mn==="collect_named"&&a.item){ state.coins+=1; updateCounters(); await animHooks.collected(a.item); } else if(animHooks.verb) await animHooks.verb(a); }
     else if(a.type==="hitwall") await animHooks.hitWall();
   }
   if(fastForward) renderMap();

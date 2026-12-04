@@ -1,10 +1,10 @@
 {
-  "version": "8.3.0",
+  "version": "8.3.1",
   "files": {
     "index.html": {
       "url": "index.html",
-      "sha256": "aa4a1655eaa3d48415b45a718b478e6752766cbb1b8320b02210d647348467f8",
-      "size": 2042899
+      "sha256": "80584af4131b945485a3371668cf61450e2b9102fc3e9ea5841d433ab027d480",
+      "size": 2045090
     }
   }
 }

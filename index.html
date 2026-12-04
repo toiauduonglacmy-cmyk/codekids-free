@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- APP_VERSION: 8.3.0 -->
+<!-- APP_VERSION: 8.3.1 -->
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
@@ -51,9 +51,20 @@ button{font-family:inherit;cursor:pointer}
 .topnav a:hover{color:var(--lime)}
 .newbadge{background:var(--lime2);color:#10220a;font-size:9px;font-weight:800;border-radius:3px;padding:1px 4px;vertical-align:super;margin-left:2px}
 #topRight{margin-left:auto;display:flex;align-items:center;gap:10px}
-.langbtn{background:none;border:1px solid var(--line);color:#eee;border-radius:6px;padding:6px 10px;font-size:13px}
+.langbtn{background:none;border:1px solid var(--line);color:#eee;border-radius:6px;padding:6px 10px;font-size:13px;white-space:nowrap}
 .freebadge{background:var(--lime);border:2px solid var(--lime2);color:#1a2e05;font-weight:800;border-radius:6px;padding:7px 12px;font-size:13px;white-space:nowrap}
-.voteBtn{background:none;border:1.5px solid var(--orange);color:var(--orange);border-radius:6px;padding:7px 10px;font-weight:700;font-size:12px;letter-spacing:.5px}
+.voteBtn{background:none;border:1.5px solid var(--orange);color:var(--orange);border-radius:6px;padding:7px 10px;font-weight:700;font-size:12px;letter-spacing:.5px;white-space:nowrap}
+@media(max-width:1180px){
+  #topbar{gap:8px;padding:8px 10px}
+  #logo{gap:6px}
+  #logo b{font-size:12px}
+  .topnav{gap:7px;margin-left:4px;flex-wrap:nowrap}
+  .topnav a{font-size:11.5px}
+  .langbtn{padding:5px 7px;font-size:12px}
+  .voteBtn{padding:6px 7px;font-size:11px}
+  .freebadge{padding:6px 8px;font-size:12px}
+  #topRight{gap:6px}
+}
 /* FEEDBACK vertical tab */
 #feedbackTab{position:fixed;right:0;top:45%;z-index:55;background:var(--lime2);color:#12240a;font-weight:800;font-size:12px;letter-spacing:2px;padding:12px 5px;border-radius:6px 0 0 6px;writing-mode:vertical-rl;border:none;box-shadow:-2px 2px 8px rgba(0,0,0,.4)}
 /* ---------- LAYOUT ---------- */
@@ -86,11 +97,11 @@ button{font-family:inherit;cursor:pointer}
 #mission b{color:var(--lime)}
 #mission code,.cbBody code{background:#1d2016;color:var(--lime);padding:1px 5px;border-radius:4px;font-family:Consolas,monospace;font-size:13px}
 /* teacher */
-#teacher{margin:12px 18px 0;background:#2b2f1e;border:1.5px dashed var(--lime2);border-radius:8px;padding:11px 13px;flex:none;max-height:144px;overflow-y:auto}
-@media(max-height:760px){#learnPanel{max-height:15%}#teacher{max-height:112px}#courseHead{padding:8px 18px 6px}#lvlDots{margin-top:6px}}
+#teacher{margin:12px 18px 0;background:#2b2f1e;border:1.5px dashed var(--lime2);border-radius:8px;padding:11px 13px;flex:none}
+@media(max-height:760px){#learnPanel{max-height:15%}#courseHead{padding:8px 18px 6px}#lvlDots{margin-top:6px}}
 #teacher h3{font-size:14px;color:var(--lime);margin-bottom:5px}
 #teacherStep{font-size:14px;line-height:1.5;color:#eef0dd}
-#teacherStep code{display:block;background:#191c10;color:#d9f99d;padding:7px 9px;border-radius:5px;font-family:Consolas,monospace;font-size:13.5px;margin:7px 0;white-space:pre-wrap}
+#teacherStep code{display:block;background:#191c10;color:#d9f99d;padding:7px 9px;border-radius:5px;font-family:Consolas,monospace;font-size:13.5px;margin:7px 0;white-space:pre-wrap;max-height:110px;overflow-y:auto}
 .tBtns{display:flex;gap:8px;flex-wrap:wrap}
 .btnApply{background:var(--lime2);border:none;color:#12240a;font-weight:800;border-radius:6px;padding:8px 13px;font-size:13px}
 .btnGhost{background:none;border:1px solid #6b6b52;color:#d8d8c4;border-radius:6px;padding:8px 12px;font-size:13px}
@@ -12843,13 +12854,41 @@ function setupPyGlobals(){
     "import builtins as _b",
     "_b.input = lambda prompt='': __js_prompt(str(prompt))",
     "class _CkfGuard(Exception): pass",
-    "__ckf_count = [0]",
-    "def __ckf_tracer(frame, event, arg):",
-    "    if event == 'line':",
-    "        __ckf_count[0] += 1",
-    "        if __ckf_count[0] > 600000:",
-    "            raise _CkfGuard('Chương trình chạy quá lâu — có thể bị lặp vô hạn. Máy đã dừng lại để khỏi treo.')",
-    "    return __ckf_tracer",
+    "import ast as _ast, inspect as _inspect",
+    "__ckf_steps = [0]",
+    "__ckf_budget = [2500000]",
+    "def __ckf_step():",
+    "    __ckf_steps[0] += 1",
+    "    if __ckf_steps[0] > __ckf_budget[0]:",
+    "        raise _CkfGuard('⏱ Code chạy quá lâu — hình như có vòng lặp vô hạn. Kiểm tra lại điều kiện dừng của vòng lặp nhé!')",
+    "def __ckf_stepv(v):",
+    "    __ckf_step()",
+    "    return v",
+    "class _CkfStepper(_ast.NodeTransformer):",
+    "    def _inject(self, node):",
+    "        self.generic_visit(node)",
+    "        node.body.insert(0, _ast.Expr(value=_ast.Call(func=_ast.Name(id='__ckf_step', ctx=_ast.Load()), args=[], keywords=[])))",
+    "        return node",
+    "    def visit_While(self, node): return self._inject(node)",
+    "    def visit_For(self, node): return self._inject(node)",
+    "    def visit_AsyncFor(self, node): return self._inject(node)",
+    "    def _wrap(self, node, attr):",
+    "        self.generic_visit(node)",
+    "        e = getattr(node, attr)",
+    "        if not isinstance(e, _ast.Starred):",
+    "            setattr(node, attr, _ast.Call(func=_ast.Name(id='__ckf_stepv', ctx=_ast.Load()), args=[e], keywords=[]))",
+    "        return node",
+    "    def visit_ListComp(self, node): return self._wrap(node, 'elt')",
+    "    def visit_SetComp(self, node): return self._wrap(node, 'elt')",
+    "    def visit_GeneratorExp(self, node): return self._wrap(node, 'elt')",
+    "    def visit_DictComp(self, node): return self._wrap(node, 'value')",
+    "async def __ckf_exec(src):",
+    "    _tree = _CkfStepper().visit(_ast.parse(src))",
+    "    _ast.fix_missing_locations(_tree)",
+    "    _code = compile(_tree, '<bai-cua-em>', 'exec', flags=_ast.PyCF_ALLOW_TOP_LEVEL_AWAIT, dont_inherit=True)",
+    "    _r = eval(_code, globals())",
+    "    if _inspect.iscoroutine(_r):",
+    "        await _r",
     ""
   ].join("\n"));
 }
@@ -12901,7 +12940,8 @@ function pyFriendlyError(e){
     "IndentationError":"Thụt lề chưa đúng — các dòng cùng một khối phải thẳng hàng nhau.",
     "AttributeError":"Đối tượng không có thuộc tính hoặc lệnh đó.",
     "ModuleNotFoundError":"Bản Python này không có thư viện đó.",
-    "StopIteration":"Vòng lặp/generator đã hết dữ liệu."
+    "StopIteration":"Vòng lặp/generator đã hết dữ liệu.",
+    "RecursionError":"Hàm tự gọi lại chính mình quá nhiều lần — chắc là đệ quy không có điểm dừng."
   };
   for(var k in hints){ if(last.indexOf(k)===0) return last+" — "+hints[k]; }
   return last;
@@ -12910,9 +12950,9 @@ async function pyExecRaw(src,rt){
   var py=PyEng.py;
   py.setStdout({batched:function(s){ rt.print(s); }});
   py.setStderr({batched:function(s){}});
-  py.runPython("__ckf_count[0] = 0\nimport sys as _s\n_s.settrace(__ckf_tracer)");
-  try{ await py.runPythonAsync(src); }
-  finally{ try{ py.runPython("import sys as _s\n_s.settrace(None)"); }catch(e){} }
+  py.runPython("__ckf_steps[0] = 0");
+  py.globals.set("__ckf_src", src);
+  await py.runPythonAsync("await __ckf_exec(__ckf_src)");
 }
 function pyGenv(){
   return { get:function(name){ return PyEng.py.runPython("str("+name+")"); } };
@@ -13174,12 +13214,15 @@ function outEq(got,exp){
 }
 async function gradeChallenge(c,code){
   var harness="\n";
-  c.tests.forEach(function(t){ harness+="print(str("+c.fn+"("+t.args.map(pyLit).join(", ")+")))\n"; });
+  /* Mỗi test in 1 dòng đánh dấu «CKF» trước kết quả: kết quả nhiều dòng
+     (vd chuỗi có \n) không còn làm lệch việc khớp kết quả theo từng test. */
+  c.tests.forEach(function(t){ harness+="print('«CKF»')\nprint(str("+c.fn+"("+t.args.map(pyLit).join(", ")+")))\n"; });
   var out=[]; var rt={steps:0,print:function(s){ out.push(s); }};
   await runCodeEngine(code+"\n"+harness,rt);
-  var gotLines=out.slice(Math.max(0,out.length-c.tests.length));
+  var parts=out.join("\n").split("«CKF»");
   return c.tests.map(function(t,i){
-    var g=(i<gotLines.length)?String(gotLines[i]):"(không có kết quả)";
+    var seg=parts[i+1];
+    var g=(seg===undefined)?"(không có kết quả)":seg.replace(/^\n+/,"").replace(/\n+$/,"");
     return {args:t.args, expect:t.out, got:g, pass:outEq(g,t.out)};
   });
 }
